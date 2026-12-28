@@ -1,0 +1,176 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Icon } from './icons';
+import { Btn, Panel } from './ui';
+import { fetchOwnerInbox, fetchRegistered, ownerReply, type InboxItem, type RegisteredPerson } from './supabaseLayer';
+
+/**
+ * تطبيع الاسم العربي للبحث: نشيل التشكيل والتطويل، ونوحّد الألف والهمزة والتاء المربوطة والياء،
+ * ونشيل «ال» من الأول، ونضغط المسافات. عشان يلاقي الاسم لو كتبه بأي شكل.
+ */
+export function nameKey(text: string): string {
+    return String(text || '')
+        .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+        .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+        .replace(/\u0629/g, '\u0647')
+        .replace(/[\u0649\u0626\u0624]/g, '\u064A')
+        .replace(/\u0621/g, '')
+        .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim()
+        .split(' ')
+        .map((word) => (word.length > 3 && word.startsWith('\u0627\u0644') ? word.slice(2) : word))
+        .join(' ');
+}
+
+function whenLabel(iso: string) {
+    const at = new Date(iso);
+    if (Number.isNaN(at.getTime())) return '';
+    const diff = Date.now() - at.getTime();
+    const minutes = Math.round(diff / 60000);
+    if (minutes < 1) return 'دلوقتي';
+    if (minutes < 60) return `من ${minutes} دقيقة`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return `من ${hours} ساعة`;
+    const days = Math.round(hours / 24);
+    if (days < 30) return `من ${days} يوم`;
+    return at.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** The owner-only strip on the home screen: the registered count, and the way into the list. */
+export function OwnerStrip({ count, onOpen }: { count: number; onOpen: () => void }) {
+    return (
+        <button type="button" className="mw-owner-strip" onClick={onOpen}>
+            <Icon name="shield" size={16} />
+            <span><b>{count}</b> مسجل · شوف القائمة</span>
+        </button>
+    );
+}
+
+export function OwnerPanel({ onClose, onPerson }: { onClose: () => void; onPerson: (id: string) => void }) {
+    const [tab, setTab] = useState<'people' | 'inbox'>('inbox');
+    const [people, setPeople] = useState<RegisteredPerson[] | null>(null);
+    const [inbox, setInbox] = useState<{ suggestions: InboxItem[]; complaints: InboxItem[] } | null>(null);
+    const [error, setError] = useState('');
+    const [drafts, setDrafts] = useState<Record<string, string>>({});
+    const [query, setQuery] = useState('');
+    const [sending, setSending] = useState('');
+
+    const shown = useMemo(() => {
+        const list = people ?? [];
+        const want = nameKey(query);
+        if (!want) return list;
+        // شكل فضفاض: من غير مسافات ومن غير «ال» في أي مكان، عشان «عبد الرحمن» يلاقي «عبدالرحمن»
+        const loose = (value: string) => value.replace(/ /g, '').replace(/\u0627\u0644/g, '');
+        const looseWant = loose(want);
+        return list.filter((person) => {
+            const key = nameKey(person.name);
+            return key.includes(want) || loose(key).includes(looseWant);
+        });
+    }, [people, query]);
+
+    const load = async () => {
+        setError('');
+        try {
+            const [list, box] = await Promise.all([fetchRegistered(), fetchOwnerInbox()]);
+            setPeople(list);
+            setInbox(box);
+        } catch (problem) {
+            setError('مش قادرين نجيب البيانات دلوقتي. جرّب تفتح تاني.');
+        }
+    };
+
+    useEffect(() => { void load(); }, []);
+
+    const reply = async (item: InboxItem) => {
+        const text = (drafts[item.id] || '').trim();
+        if (!text) return;
+        setSending(item.id);
+        try {
+            await ownerReply(item.kind, item.id, text);
+            setDrafts((current) => ({ ...current, [item.id]: '' }));
+            await load();
+        } catch (problem) {
+            setError('الرد مااتبعتش. جرّب تاني.');
+        } finally {
+            setSending('');
+        }
+    };
+
+    const items = inbox ? [...inbox.suggestions, ...inbox.complaints].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)) : [];
+
+    return (
+        <Panel title="لوحة المالك" subtitle="المسجلين بالأرقام والرسايل اللي وصلتلك" onClose={onClose}>
+            <div className="mw-chip-row">
+                <button type="button" className={tab === 'inbox' ? 'mw-chip is-active' : 'mw-chip'} onClick={() => setTab('inbox')}>الرسايل</button>
+                <button type="button" className={tab === 'people' ? 'mw-chip is-active' : 'mw-chip'} onClick={() => setTab('people')}>المسجلين</button>
+            </div>
+
+            {error ? <div className="mw-fail"><Icon name="warning" size={18} /><div><b>حصلت مشكلة</b><p>{error}</p></div></div> : null}
+
+            {tab === 'people' ? (
+                people === null ? <p className="mw-note">بيتحمّل…</p> : (
+                    <>
+                        <p className="mw-note">
+                            {query
+                                ? <>ظهر <b>{shown.length}</b> من <b>{people.length}</b> مسجل · امسح البحث تشوف الكل</>
+                                : <>إجمالي المسجلين: <b>{people.length}</b> · دوس على أي اسم تفتح صفحته ورقمه ورسايلك معاه</>}
+                        </p>
+                        <div className="mw-search">
+                            <Icon name="search" size={19} className="mw-search-icon" />
+                            <input value={query} onChange={(event) => setQuery(event.target.value)}
+                                placeholder="ابحث بالاسم" aria-label="بحث بالاسم في المسجلين" inputMode="search" />
+                            {query ? (
+                                <button type="button" className="mw-search-clear" aria-label="مسح البحث" onClick={() => setQuery('')}>×</button>
+                            ) : null}
+                        </div>
+                        {shown.length === 0 ? <p className="mw-note">مفيش حد بالاسم ده.</p> : null}
+                        <ul className="mw-list">
+                            {shown.map((person) => (
+                                <li key={person.id || person.name} className="mw-owner-person">
+                                    <button type="button" className="mw-owner-person-btn"
+                                        onClick={() => { if (person.id) onPerson(person.id); }}>
+                                        <span className="mw-owner-person-text">
+                                            <b>{person.name}</b>
+                                            <em>{whenLabel(person.created_at)}</em>
+                                        </span>
+                                        <Icon name="chevron" size={16} className="mw-flip" />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                )
+            ) : null}
+
+            {tab === 'inbox' ? (
+                items.length === 0 ? <p className="mw-note">مفيش رسايل جديدة.</p> : (
+                    <ul className="mw-list">
+                        {items.map((item) => (
+                            <li key={`${item.kind}-${item.id}`} className="mw-owner-msg">
+                                <div className="mw-owner-msg-head">
+                                    <b>{item.mine ? 'أنت' : (item.name || 'مجهول')}</b>
+                                    <em>{item.kind === 'suggestion' ? 'اقتراح' : 'شكوى'} · {whenLabel(item.created_at)}</em>
+                                </div>
+                                {item.body ? <p>{item.body}</p> : null}
+                                {item.reason ? <p className="mw-muted">{item.reason}</p> : null}
+                                {item.reply ? (
+                                    <div className="mw-owner-reply">
+                                        <b>ردك</b>
+                                        <p>{item.reply}</p>
+                                    </div>
+                                ) : (
+                                    <div className="mw-owner-reply-form">
+                                        <input className="mw-input" value={drafts[item.id] || ''} placeholder="اكتب ردك…"
+                                            onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: event.target.value }))} />
+                                        <Btn small icon="send" onClick={() => reply(item)} disabled={sending === item.id || !(drafts[item.id] || '').trim()}>رد</Btn>
+                                    </div>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )
+            ) : null}
+        </Panel>
+    );
+}

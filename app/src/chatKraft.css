@@ -1,0 +1,224 @@
+/* «دردشة منطقتنا» — نفس ورق الكرافت بتاع «رسايلي» والشات الخاص.
+   الشكل والترتيب زي ما هو؛ اللي بيتغير هو السطح: ورق كرافت بحبيبات،
+   فقاعات زي قصاصات ورق، وألوان الحبر نفس توكنز chatsWA.css.
+   كل السيلكتورات متعمّدة إنها أعلى من قواعد الوضع الغامق في style.css
+   (.mw-screen.mw-chat ... = تلات كلاسات) عشان تتفوق عليها من غير !important. */
+
+/* ---------- السطح ---------- */
+.mw-screen.mw-chat {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--mz-paper-1);
+    background-image:
+        radial-gradient(120% 78% at 86% -12%, var(--mz-paper-tint-a), transparent 62%),
+        radial-gradient(92% 70% at 6% 108%, var(--mz-paper-tint-b), transparent 64%),
+        repeating-linear-gradient(94deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px),
+        repeating-linear-gradient(2deg, rgba(0, 0, 0, 0.035) 0 1px, transparent 1px 6px),
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23g)' opacity='0.07'/></svg>");
+    border: 1px solid var(--mz-line-paper);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
+    color: var(--mz-ink);
+}
+
+/* ختم خفيف زي باقي شاشات الشات، من غير ما يزاحم الكلام */
+.mw-screen.mw-chat::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background-image: url('/icon-512.png');
+    background-repeat: no-repeat;
+    background-position: 50% 42%;
+    background-size: min(64%, 230px) auto;
+    opacity: 0.08;
+    filter: grayscale(1) contrast(0.9) blur(0.7px);
+}
+
+.mw-screen.mw-chat > * { position: relative; z-index: 1; }
+
+/* ---------- الهيدر ---------- */
+.mw-screen.mw-chat .mw-chat-head {
+    background: var(--mz-card-2);
+    border-bottom: 1px solid var(--mz-line-paper);
+    color: var(--mz-ink);
+}
+
+.mw-screen.mw-chat .mw-chat-title b { color: var(--mz-ink); font-size: 13.5px; font-weight: 700; }
+
+.mw-screen.mw-chat .mw-live { color: var(--mz-green); }
+.mw-screen.mw-chat .mw-live span { background: var(--mz-green); }
+
+.mw-screen.mw-chat .mw-chat-head .mw-icon-btn {
+    background: transparent;
+    border-color: transparent;
+    color: var(--mz-ink-soft);
+}
+
+.mw-screen.mw-chat .mw-chat-head .mw-icon-btn:active { background: var(--mz-card-active); }
+
+/* ---------- البانر والنص التعريفي ---------- */
+.mw-screen.mw-chat .mw-chat-banner {
+    background: var(--mz-banner-bg);
+    border: 1px solid var(--mz-banner-line);
+    color: var(--mz-banner-ink);
+    border-radius: 11px;
+}
+
+.mw-screen.mw-chat .mw-chat-pin {
+    background: var(--mz-card-2);
+    border: 1px solid var(--mz-line-paper);
+    color: var(--mz-ink-soft);
+    border-radius: 10px;
+}
+
+.mw-screen.mw-chat .mw-chat-intro-line { color: var(--mz-ink); }
+.mw-screen.mw-chat .mw-chat-intro-fine { color: var(--mz-ink-dim); }
+.mw-screen.mw-chat .mw-empty { color: var(--mz-ink-soft); }
+.mw-screen.mw-chat .mw-empty b { color: var(--mz-ink); }
+.mw-screen.mw-chat .mw-empty p { color: var(--mz-ink-soft); }
+.mw-screen.mw-chat .mw-empty svg { color: var(--mz-ink-dim); }
+
+/* ---------- الرسايل ---------- */
+.mw-screen.mw-chat .mw-messages { gap: 3px; }
+
+.mw-screen.mw-chat .mw-avatar { background: #33291f; color: #e8dac6; }
+.mw-screen.mw-chat .mw-avatar.is-muted { background: #241f19; color: #9c8f7e; }
+
+.mw-screen.mw-chat .mw-msg-name { color: var(--mz-ink-dim); }
+.mw-screen.mw-chat .mw-msg-who { color: var(--mz-who-ink); }
+.mw-screen.mw-chat .mw-msg-who em { color: var(--mz-ink-dim); }
+
+/* الفقاعة = قصاصة ورق: حواف مش مستقيمة وميل خفيف */
+.mw-screen.mw-chat .mw-bubble {
+    background: var(--mz-in-bg);
+    color: var(--mz-in-ink);
+    border: 1px solid var(--mz-in-border);
+    border-radius: 13px 12px 12px 11px;
+    border-top-right-radius: 6px;
+    box-shadow: var(--mz-bubble-shadow);
+    transform: rotate(-0.14deg);
+}
+
+.mw-screen.mw-chat .mw-bubble p { font-size: 13px; line-height: 1.55; }
+.mw-screen.mw-chat .mw-bubble a,
+.mw-screen.mw-chat .mw-bubble .mw-link { color: inherit; text-decoration: underline; }
+
+.mw-screen.mw-chat .mw-msg.is-mine .mw-bubble {
+    background: var(--mz-out-bg);
+    color: var(--mz-out-ink);
+    border: 1px solid var(--mz-out-border);
+    border-radius: 13px 12px 12px 11px;
+    border-top-left-radius: 6px;
+    transform: rotate(0.14deg);
+}
+
+/* البوت: نفس الورق بس بحرف أخضر، عشان يبان إنه رد آلي من غير بلوك أخضر فاقع */
+.mw-screen.mw-chat .mw-bubble.is-bot {
+    background: linear-gradient(160deg, #232c22, #1b241d);
+    color: var(--mz-ink);
+    border: 1px solid rgba(63, 208, 160, 0.34);
+}
+
+.mw-screen.mw-chat .mw-bot-tag {
+    background: var(--mz-green-soft);
+    color: var(--mz-green);
+    border: 1px solid var(--mz-green-line);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+/* الدعم: نفس الورق بحرف أزرق */
+.mw-screen.mw-chat .mw-bubble.is-support {
+    background: #20242c;
+    color: var(--mz-ink);
+    border: 1px solid rgba(159, 180, 255, 0.30);
+}
+
+.mw-screen.mw-chat .mw-support-tag {
+    background: rgba(159, 180, 255, 0.12);
+    border: 1px solid rgba(159, 180, 255, 0.32);
+    color: var(--mz-who-ink);
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.mw-screen.mw-chat .mw-msg-time { color: var(--mz-ink-dim); }
+.mw-screen.mw-chat .mw-msg-foot .mw-msg-del { color: var(--mz-ink-dim); }
+.mw-screen.mw-chat .mw-msg-foot .mw-del-yes {
+    background: var(--mz-green-soft);
+    border-color: var(--mz-green-line);
+    color: var(--mz-green);
+}
+.mw-screen.mw-chat .mw-msg-foot .mw-del-no { color: var(--mz-ink-soft); }
+
+.mw-screen.mw-chat .mw-msg-unsent {
+    background: #3a201a;
+    border: 1px solid #6b3527;
+    color: #f0a08c;
+}
+
+/* ---------- «رسالة جديدة» ---------- */
+.mw-screen.mw-chat .mw-new-bar {
+    background: var(--mz-badge-bg);
+    color: var(--mz-badge-ink);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+}
+
+/* ---------- الرموز والكتابة ---------- */
+.mw-screen.mw-chat .mw-emoji-row {
+    background: var(--mz-card-2);
+    border-top: 1px solid var(--mz-line-paper);
+}
+
+.mw-screen.mw-chat .mw-emoji-row button {
+    background: var(--mz-card);
+    border: 1px solid var(--mz-line-paper);
+    color: var(--mz-ink);
+}
+
+.mw-screen.mw-chat .mw-composer {
+    background: var(--mz-card-2);
+    border-top: 1px solid var(--mz-line-paper);
+    border-radius: 0 0 20px 20px;
+}
+
+.mw-screen.mw-chat .mw-composer input {
+    background: var(--mz-card);
+    border: 1px solid var(--mz-line-paper);
+    border-radius: 13px;
+    color: var(--mz-ink);
+    font-size: 13px;
+}
+
+.mw-screen.mw-chat .mw-composer input::placeholder { color: var(--mz-ink-dim); }
+
+.mw-screen.mw-chat .mw-composer .mw-icon-btn {
+    background: var(--mz-card);
+    border: 1px solid var(--mz-line-paper);
+    color: var(--mz-ink-soft);
+}
+
+.mw-screen.mw-chat .mw-send {
+    background: var(--mz-badge-bg);
+    color: var(--mz-badge-ink);
+}
+
+.mw-screen.mw-chat .mw-send:disabled { opacity: 0.4; }
+
+/* الرسايل الجوّه البانلات (الدعم/الإعدادات) تفضل مقروءة */
+.mw-screen.mw-chat .mw-support-msg { color: #10233f; }
+.mw-screen.mw-chat .mw-support-msg p { color: inherit; }
+
+/* الورق بيمتد حوالين الكارت كمان، زي باقي شاشات الشات، عشان الشاشة تبقى ورق كامل */
+.mw-chat-wrap-paper {
+    background-color: var(--mz-paper-1);
+    background-image:
+        radial-gradient(120% 78% at 86% -12%, var(--mz-paper-tint-a), transparent 62%),
+        radial-gradient(92% 70% at 6% 108%, var(--mz-paper-tint-b), transparent 64%),
+        repeating-linear-gradient(94deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px),
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23g)' opacity='0.07'/></svg>");
+}

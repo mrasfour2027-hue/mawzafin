@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">الموظفين</string>
+    <string name="google_app_id" translatable="false">1:281101186653:android:78dc372d42219846ce3fb4</string>
+    <string name="gcm_defaultSenderId" translatable="false">281101186653</string>
+    <string name="google_api_key" translatable="false">AIzaSyBPCjaRPKu-D0TX4LO6v6fBlcpdfvT-oE0</string>
+    <string name="google_storage_bucket" translatable="false">mawzafin.firebasestorage.app</string>
+    <string name="project_id" translatable="false">mawzafin</string>
+    <string name="firebase_database_url" translatable="false">https://mawzafin.firebaseio.com</string>
+</resources>
