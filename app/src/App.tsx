@@ -517,7 +517,7 @@ export function App() {
                             فيه نسخة جديدة من التطبيق{appUpdate.latest ? ` (${appUpdate.latest})` : ''} — نزّلها عشان كل حاجة تشتغل صح
                         </span>
                         <button type="button" className="mw-update-now"
-                            onClick={() => { void openLink(SITE_URL); }}>
+                            onClick={() => { void openLink(SITE_URL + 'mawzafin.apk'); }}>
                             حدّث دلوقتي
                         </button>
                         <button type="button" className="mw-update-later" aria-label="بعدين" onClick={() => setUpdateHidden(true)}>
