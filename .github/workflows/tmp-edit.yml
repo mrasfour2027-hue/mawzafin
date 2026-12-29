@@ -14,16 +14,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run one-off edits
-        run: python3 scripts/tmp_edit.py
+      - name: Fetch 4D icons
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/icons4d
+          BASE="https://umzqomxicvgaztnfdnqv.supabase.co/storage/v1/object/public/app/pally-tmp-icons4d"
+          for n in home offers market chat profile store pharmacy car tools; do
+            curl -fsSL "$BASE/$n.png" -o "app/src/icons4d/$n.png"
+          done
+          echo "4e8f2f29769c52a00b52ccac86b3b8e7eedf35c79e44519f4e546ec97f71e8e8  app/src/icons4d/home.png" | sha256sum -c -
+          echo "85693fb69eba636de8dabb703c62bf588227524fa58a83172b3a4640a7047728  app/src/icons4d/offers.png" | sha256sum -c -
+          echo "f25f73243daa5e6253ff121a261c50abf943565e9a6b9c0c783429c9fbb0ad0c  app/src/icons4d/market.png" | sha256sum -c -
+          echo "875eeaca66d8790c5c51a3ae377298f8c0799de206dfc9158130d53dec7064f4  app/src/icons4d/chat.png" | sha256sum -c -
+          echo "9f742c948b56dd67abec5f9fbe04d90249c0987851dafbb6ba7a725671f714f3  app/src/icons4d/profile.png" | sha256sum -c -
+          echo "632fcf043c4a2d729478032dddc898100edc9443b2756fe3e988ac97c4750acb  app/src/icons4d/store.png" | sha256sum -c -
+          echo "491d4511dec463ae0daea2a805cdfad8af38c2b2babee67760261e2f215832b3  app/src/icons4d/pharmacy.png" | sha256sum -c -
+          echo "f642b2d9c69406e96b3d9a9c05ecb6016820c43be413c378a1f506692356eb28  app/src/icons4d/car.png" | sha256sum -c -
+          echo "00f14621670956643132c72a9bd96fea66c0bda039207fa65cd61f39ca2342c8  app/src/icons4d/tools.png" | sha256sum -c -
       - name: Commit and push
         run: |
           git config user.name "pally-edit"
           git config user.email "pally-edit@users.noreply.github.com"
-          git add -A
+          git add app/src/icons4d
           if git diff --cached --quiet; then
             echo "no changes"
           else
-            git commit -m "feat(app): 4D icon images, weekly numbers section removed, report bodies, polling"
+            git commit -m "fix(app): exact 4D icon PNGs in app/src/icons4d"
             git push
           fi
