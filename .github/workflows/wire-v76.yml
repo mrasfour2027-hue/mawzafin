@@ -1,0 +1,39 @@
+name: Wire v76 person chat + support triggers
+
+on:
+  push:
+    paths:
+      - scripts/v76_wire.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Apply the v76 changes
+        run: python3 scripts/v76_wire.py
+
+      - name: Commit and push to main
+        run: |
+          git config user.name "pally"
+          git config user.email "pally@users.noreply.github.com"
+          if git diff --quiet; then
+            echo "nothing to change"
+            exit 0
+          fi
+          git add -A
+          git commit -m "fix(v76): contain person chat screen + record support trigger drop"
+          git push origin HEAD:main
+
+      - name: Trigger the web deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-web.yml --ref main
