@@ -45,12 +45,16 @@ public class MainActivity extends Activity {
     private static final int FILE_REQUEST = 43;
     private static final int NOTIFY_REQUEST = 44;
     private static final String SITE_URL = "https://mrasfour2027-hue.github.io/mawzafin/";
+    /** نفس الصفحة اللي بنحمّلها، عشان نقارن اسم البيلد اللي عليها باللي شغال. */
+    private static final String SITE_INDEX_URL = SITE_URL + "index.html";
 
     private WebView web;
     private GeolocationPermissions.Callback pendingLocationCallback;
     private ValueCallback<Uri[]> pendingFileCallback;
     private String pendingLocationOrigin;
     private boolean reloadedForBuild = false;
+    /** وقت آخر تحميل للصفحة، عشان فحص البيلد ميبقاش كل رجوع للمقدمة. */
+    private long lastLoadAt = 0L;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     /** What the page can ask the phone to do. */
@@ -285,6 +289,8 @@ public class MainActivity extends Activity {
 
         root.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
+        clearCacheIfShellChanged();
+        lastLoadAt = System.currentTimeMillis();
         web.loadUrl(appUrl(getIntent()));
 
     }
@@ -345,6 +351,96 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // التطبيق ممكن يفضل مفتوح في الخلفية ساعات أو أيام، والصفحة اللي فتحها ساعتها
+        // بتفضل هي هي لأن الـWebView مبيسألش السيرفر لوحده. كل رجوع للمقدمة بنقارن
+        // اسم البيلد اللي شغال جوه الصفحة باللي على الموقع، وبنعمل reload بس لو اتغير.
+        refreshIfBuildChanged();
+    }
+
+    /** بيقارن بيلد الصفحة الحالية ببيلد الموقع، ويعمل reload لو الموقع عليه أحدث. */
+    private void refreshIfBuildChanged() {
+        if (web == null) return;
+        if (System.currentTimeMillis() - lastLoadAt < 45000L) return;
+        try {
+            web.evaluateJavascript(
+                "(function(){var s=document.querySelector('script[type=\"module\"][src]');return s&&s.src?s.src.split('/').pop():'';})()",
+                new ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String value) {
+                        final String running = stripQuotes(value);
+                        if (running.length() == 0) return;
+                        new Thread(new Runnable() {
+                            @Override
+                            public void run() {
+                                final String live = fetchLiveBuild();
+                                if (live.length() == 0 || live.equals(running)) return;
+                                main.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        try {
+                                            web.clearCache(true);
+                                            lastLoadAt = System.currentTimeMillis();
+                                            web.reload();
+                                        } catch (Throwable ignored) { }
+                                    }
+                                });
+                            }
+                        }).start();
+                    }
+                });
+        } catch (Throwable ignored) { }
+    }
+
+    private static String stripQuotes(String value) {
+        if (value == null) return "";
+        String text = value.trim();
+        if (text.length() >= 2 && text.charAt(0) == '"' && text.charAt(text.length() - 1) == '"') {
+            text = text.substring(1, text.length() - 1);
+        }
+        if (text.equals("null")) return "";
+        return text;
+    }
+
+    /** بيقرا index.html من الموقع ويطلّع منه اسم بيلد الجافاسكريبت اللي عليه. */
+    private String fetchLiveBuild() {
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL(SITE_INDEX_URL);
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(8000);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("Cache-Control", "no-cache");
+            connection.setRequestProperty("Pragma", "no-cache");
+            InputStream input = new BufferedInputStream(connection.getInputStream());
+            StringBuilder page = new StringBuilder();
+            byte[] buffer = new byte[4096];
+            int read;
+            while ((read = input.read(buffer)) > 0 && page.length() < 200000) {
+                page.append(new String(buffer, 0, read, "UTF-8"));
+            }
+            input.close();
+            java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("assets/(index-[A-Za-z0-9_-]+\\.js)")
+                .matcher(page.toString());
+            return matcher.find() ? matcher.group(1) : "";
+        } catch (Throwable ignored) {
+            return "";
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    /** لو نسخة الأبلكيشن اتغيرت، كاش الـWebView القديم بيتشال مرة واحدة قبل أول تحميل. */
+    private void clearCacheIfShellChanged() {
+        try {
+            String version = installedVersionName();
+            String saved = getSharedPreferences("mawzafin.shell", MODE_PRIVATE).getString("version", "");
+            if (version.length() > 0 && !version.equals(saved)) {
+                web.clearCache(true);
+                getSharedPreferences("mawzafin.shell", MODE_PRIVATE).edit().putString("version", version).apply();
+            }
+        } catch (Throwable ignored) { }
     }
 
     // ---------- the update bar ----------

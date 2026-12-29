@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Icon } from './icons';
 import type { Ctx } from './store';
 import { dataLayer } from './dataLayer';
-import { registerPerson, runtime } from './supabaseLayer';
+import { registerPerson, deviceLinkClaim, runtime } from './supabaseLayer';
+import { nativeVersion } from './push';
 import { Btn, Field } from './ui';
 import logoUrl from './assets/logo.png';
 
@@ -11,6 +12,11 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
     const [phone, setPhone] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    // جهاز تاني داخل بالفعل: بيدّي كود من ٦ أرقام، والجهاز ده بيكتبه وبيبقى نفس الحساب
+    const [linkMode, setLinkMode] = useState(false);
+    const [code, setCode] = useState('');
+    const [linkBusy, setLinkBusy] = useState(false);
+    const [linkError, setLinkError] = useState('');
 
     const refusal = runtime.refusal;
 
@@ -33,6 +39,25 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
         ctx.toast(`أهلًا ${value}، نورت منطقتنا`);
     };
 
+    const linkDevice = async () => {
+        const value = code.replace(/[^0-9]/g, '');
+        if (value.length !== 6 || linkBusy) return;
+        setLinkBusy(true);
+        setLinkError('');
+        const result = await deviceLinkClaim(value, nativeVersion() ? 'تطبيق' : 'متصفح');
+        setLinkBusy(false);
+        if (!result.ok) {
+            setLinkError(result.reason === 'NO_CODE' ? 'الكود مش مظبوط. اتأكد منه واكتبه تاني.'
+                : result.reason === 'EXPIRED' ? 'الكود خلص وقته. اعمل كود جديد من الجهاز التاني.'
+                    : result.reason === 'USED' ? 'الكود ده اتستخدم قبل كده. اعمل كود جديد.'
+                        : result.reason === 'ALREADY_SIGNED' ? 'الجهاز ده داخل بحساب بالفعل.'
+                            : 'مقدرناش نربط الجهاز، جرّب تاني.');
+            return;
+        }
+        ctx.update((state) => ({ ...state, profile: { ...state.profile, name: result.name || value } }));
+        ctx.toast('الجهاز ده بقى على نفس حسابك');
+    };
+
     return (
         <div className="mw-login">
             <div className="mw-login-card">
@@ -40,6 +65,23 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
                 <h1>الموظفين</h1>
                 <p>دليل وعروض منطقتنا</p>
 
+                {linkMode ? (
+                    <>
+                        <Field label="كود الربط" hint="٦ أرقام بتطلعها من الجهاز اللي إنت داخل منه بالفعل: حسابي ← «اربط جهاز تاني بكود».">
+                            <input className="mw-input" value={code} placeholder="000000"
+                                aria-label="كود الربط" dir="ltr" inputMode="numeric" autoFocus
+                                onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                                onKeyDown={(event) => { if (event.key === 'Enter') void linkDevice(); }} />
+                        </Field>
+
+                        {linkError ? <p className="mw-fail mw-fine">{linkError}</p> : null}
+
+                        <Btn full onClick={() => { void linkDevice(); }} icon="check" disabled={code.length !== 6 || linkBusy}>{linkBusy ? 'بنربط…' : 'اربط الجهاز'}</Btn>
+
+                        <Btn variant="ghost" small full onClick={() => { setLinkMode(false); setLinkError(''); setCode(''); }}>رجوع لتسجيل حساب جديد</Btn>
+                    </>
+                ) : (
+                    <>
                 <Field label="اسمك" hint="الدخول بالاسم بس، من غير باسورد ولا إيميل.">
                     <input className="mw-input" value={name} placeholder="اكتب اسمك"
                         aria-label="اسمك" autoFocus
@@ -58,7 +100,11 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
 
                 <Btn full onClick={() => { void enter(); }} icon="check" disabled={!name.trim() || !phone.trim() || busy}>{busy ? 'بنسجلك…' : 'دخول'}</Btn>
 
+                <Btn variant="ghost" small full icon="key" onClick={() => { setLinkMode(true); setError(''); }}>عندك كود من جهاز تاني؟ اربط الجهاز ده</Btn>
+
                 <p className="mw-note mw-fine">اسمك وكل اللي بتكتبه بيتحفظ في قاعدة بيانات منطقتنا، فبيفضل موجود لو قفلت التطبيق وفتحته تاني، وكل الناس بتشوف نفس البيانات.</p>
+                    </>
+                )}
             </div>
         </div>
     );

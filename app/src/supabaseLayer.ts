@@ -2469,3 +2469,64 @@ export async function fetchChatPresence(scope: string): Promise<ChatPresence | n
         return { reads: data.reads ?? [], typing: data.typing ?? [] };
     } catch { return null; }
 }
+
+/* ---------- ربط الأجهزة بحساب واحد (من غير SMS) ----------
+   الكود بيتعرض على جهاز داخل بالفعل، والجهاز الجديد بيكتبه،
+   فالتوكن بتاعه بيتربط بنفس الشخص بدل ما يعمل حساب جديد. */
+
+export type DeviceRow = { id: string; label: string | null; created_at: string; current: boolean };
+
+/** كود من ٦ أرقام، صالح ١٠ دقايق، ولمرة واحدة. */
+export async function deviceLinkStart(): Promise<string | null> {
+    try {
+        const response = await req('rpc/device_link_start', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+        if (!response.ok) return null;
+        const data = await response.json() as { ok?: boolean; code?: string } | null;
+        return data?.ok && data.code ? String(data.code) : null;
+    } catch { return null; }
+}
+
+/** الجهاز الجديد بيكتب الكود، ولو صح بيبقى داخل على نفس الحساب على طول. */
+export async function deviceLinkClaim(code: string, label: string): Promise<{ ok: boolean; name?: string; reason?: string }> {
+    let token = '';
+    try { token = deviceToken(); } catch { return { ok: false, reason: 'NO_CSPRNG' }; }
+    try {
+        const response = await req('rpc/device_link_claim', {
+            method: 'POST',
+            body: JSON.stringify({ p_token: token, p_code: code, p_label: label }),
+        });
+        if (!response.ok) return { ok: false, reason: 'ERROR' };
+        const data = await response.json().catch(() => null) as { ok?: boolean; name?: string; reason?: string } | null;
+        if (data?.ok === true && typeof data.name === 'string' && data.name) {
+            hasSession = true;
+            sessionRevoked = false;
+            lastRefusal = '';
+            runtime.refusal = '';
+            personName = data.name;
+            writeLocal(TOKEN_KEY, { token, name: data.name });
+            return { ok: true, name: data.name };
+        }
+        return { ok: false, reason: data?.reason ?? 'ERROR' };
+    } catch {
+        return { ok: false, reason: 'ERROR' };
+    }
+}
+
+export async function fetchDevices(): Promise<DeviceRow[] | null> {
+    try {
+        const response = await req('rpc/device_list', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+        if (!response.ok) return null;
+        const data = await response.json() as { ok?: boolean; devices?: DeviceRow[] } | null;
+        return data?.ok ? (data.devices ?? []) : null;
+    } catch { return null; }
+}
+
+/** شيل جهاز من حسابي: الجهاز ده بيخرج، وباقي الأجهزة بتفضل زي ما هي. */
+export async function revokeDevice(deviceId: string): Promise<boolean> {
+    try {
+        const response = await req('rpc/device_revoke', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_device: deviceId }) });
+        if (!response.ok) return false;
+        const data = await response.json().catch(() => null) as { ok?: boolean } | null;
+        return data?.ok === true;
+    } catch { return false; }
+}
