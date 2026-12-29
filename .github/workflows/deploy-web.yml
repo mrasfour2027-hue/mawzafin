@@ -20,11 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch APK and copy logo for download page
+      - name: Fetch latest APK and copy logo for download page
         run: |
           mkdir -p app/public/download
           cp app/src/assets/logo.png app/public/download/logo.png
-          curl -fsSL -o app/public/mawzafin.apk https://github.com/mrasfour2027-hue/mawzafin/releases/download/apk-1.31/mawzafin.apk
+          URL=$(curl -fsSL "https://api.github.com/repos/mrasfour2027-hue/mawzafin/releases?per_page=30" | python3 -c "import sys,json; rels=[r for r in json.load(sys.stdin) if r.get('tag_name','').startswith('apk-')]; rels.sort(key=lambda r: r.get('created_at','')); print(next(a['browser_download_url'] for r in rels for a in r.get('assets',[]) if a['name']=='mawzafin.apk'))")
+          echo "Downloading APK from $URL"
+          curl -fsSL -o app/public/mawzafin.apk "$URL"
           ls -la app/public/mawzafin.apk app/public/download/logo.png
 
       - uses: actions/setup-node@v4
