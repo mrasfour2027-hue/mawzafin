@@ -7,7 +7,7 @@ import type { ChatPresence } from './supabaseLayer';
 import type { DmThread, DmSummary, OnlinePerson } from './supabaseLayer';
 import { timeAgo } from './supabaseLayer';
 import { useStickToBottom } from './sticky';
-import { newId } from './store';
+import { newId, registerInnerBack } from './store';
 import { Avatar, Btn, Panel } from './ui';
 import { markSeen, newestAt } from './unread';
 import { MessageText } from './linkify';
@@ -111,6 +111,16 @@ export function ChatScreen({ ctx }: { ctx: Ctx }) {
         void tick();
         const timer = window.setInterval(() => { void tick(); }, 5000);
         return () => { alive = false; window.clearInterval(timer); };
+    }, [dm?.id]);
+
+    // زر الرجوع يقفل المحادثة الخاصة المفتوحة الأول، مش شاشة الدردشة كلها
+    useEffect(() => {
+        if (!dm) return;
+        return registerInnerBack(() => {
+            setDm(null);
+            setDmDraft('');
+            return true;
+        });
     }, [dm?.id]);
 
     const typingNow = (list: { name: string | null; owner: boolean }[]) => {
@@ -509,3 +519,4 @@ export function ChatScreen({ ctx }: { ctx: Ctx }) {
         </div>
     );
 }
+
