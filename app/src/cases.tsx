@@ -111,26 +111,40 @@ const alertKindLabel = (kind: string) => ALERT_KINDS.find((item) => item.id === 
 /* ───────────── قسم «خدمات الجيران» في الرئيسية ───────────── */
 
 export function NeighborsSection({ ctx }: { ctx: Ctx }) {
+    const [open, setOpen] = useState(false);
+    const toggle = () => setOpen((value) => !value);
     return (
-        <section className="nb-home" aria-label="خدمات الجيران">
+        <section className={open ? 'nb-home is-open' : 'nb-home'} aria-label="خدمات الجيران">
             <header className="nb-home-head">
-                <span className="nb-home-ic"><Icon name="heart" size={17} /></span>
-                <b>خدمات الجيران</b>
-                <button type="button" className="nb-home-more" onClick={() => ctx.go('cases')}>كل الخدمات</button>
+                <button type="button" className="nb-home-toggle" aria-expanded={open} aria-controls="nb-home-body" onClick={toggle}>
+                    <span className="nb-home-ic"><Icon name="heart" size={17} /></span>
+                    <span className="nb-home-title">
+                        <b>خدمات الجيران</b>
+                        <small>{open ? 'دوس عشان تقفل القائمة' : 'خدمات وأسعار ومشاوير مع جيرانك'}</small>
+                    </span>
+                    <span className="nb-home-chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+                </button>
+                <button type="button" className="nb-home-more" aria-expanded={open} aria-controls="nb-home-body" onClick={toggle}>كل الخدمات</button>
             </header>
-            {GROUPS.map((group) => (
-                <div key={group} className="nb-home-group">
-                    <span className="nb-home-glabel">{group}</span>
-                    <div className="nb-home-chips">
-                        {SECTIONS.filter((item) => item.group === group).map((item) => (
-                            <button key={item.id} type="button" className="nb-home-chip" onClick={() => ctx.go('cases', item.id)}>
-                                <span className="nb-home-chip-ic"><Icon name={item.icon} size={15} /></span>
-                                <span>{item.label}</span>
-                            </button>
+            <div id="nb-home-body" className="nb-home-body" aria-hidden={!open}>
+                <div className="nb-home-inner">
+                    <div className="nb-home-groups">
+                        {GROUPS.map((group) => (
+                            <div key={group} className="nb-home-group">
+                                <span className="nb-home-glabel">{group}</span>
+                                <div className="nb-home-chips">
+                                    {SECTIONS.filter((item) => item.group === group).map((item) => (
+                                        <button key={item.id} type="button" className="nb-home-chip" onClick={() => ctx.go('cases', item.id)}>
+                                            <span className="nb-home-chip-ic"><Icon name={item.icon} size={15} /></span>
+                                            <span>{item.label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
                         ))}
                     </div>
                 </div>
-            ))}
+            </div>
         </section>
     );
 }
