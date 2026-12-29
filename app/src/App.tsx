@@ -483,7 +483,7 @@ export function App() {
             case 'ownerasks': return runtime.isOwner ? <OwnerAsksScreen ctx={ctx} /> : null;
             case 'allchats': return runtime.isOwner ? <AllChatsScreen ctx={ctx} /> : null;
             case 'person': return runtime.isOwner && id ? <PersonScreen ctx={ctx} personId={id} /> : null;
-            case 'personchat': return runtime.isOwner && id ? <PersonChatScreen ctx={ctx} personId={id} /> : null;
+            case 'personchat': return runtime.isOwner && id ? <div className="mw-chat-wrap mw-chat-wrap-paper"><PersonChatScreen ctx={ctx} personId={id} /></div> : null;
             case 'inbox': return <InboxScreen ctx={ctx} />;
             case 'dm': return id ? <DmScreen ctx={ctx} dmId={id} /> : null;
             default: return null;

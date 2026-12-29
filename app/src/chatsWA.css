@@ -480,4 +480,29 @@
 }
 
 /* يخلي الشاشة تاخد باقي الطول في التطبيق (فوق البار السفلي) */
-.mz-screen-fill { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; max-height: calc(100dvh - 62px); }
+.mz-screen-fill {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 62px);
+    max-height: calc(100dvh - 62px);
+}
+
+/* شاشة محادثة كاملة (شات الشخص): الورابر بيقصر الطول على المساحة الفاضلة فعلًا جوه الشاشة (بعد أي هيدر/شريط تحديث فوق وتحت البار السفلي)، فالكومبوزر يفضل ظاهر */
+.mw-chat-wrap-paper {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+}
+
+.mw-chat-wrap-paper > .mz-shell {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-height: none;
+}
+
+@media (min-width: 700px) {
+    .mw-chat-wrap-paper { min-height: min(560px, calc(100vh - 48px)); min-height: min(560px, calc(100dvh - 48px)); }
+}
