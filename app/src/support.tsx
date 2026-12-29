@@ -106,3 +106,13 @@ export function SupportPanel({ ctx, onClose, note }: { ctx: Ctx; onClose: () => 
         </Panel>
     );
 }
+
+
+/** شاشة الدعم لوحدها: بتفتح من الإشعار، وزر الرجوع بيرجّع للي قبلها. */
+export function SupportScreen({ ctx }: { ctx: Ctx }) {
+    return (
+        <div className="mw-screen">
+            <SupportPanel ctx={ctx} onClose={() => ctx.back()} />
+        </div>
+    );
+}

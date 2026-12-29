@@ -31,6 +31,7 @@ import { askNotifications, nativePushError, nativePushToken, nativeVersion, noti
 import { OwnerPanel, OwnerStrip } from './owner';
 import { closeAllPanels } from './panels';
 import { Btn, Panel, Toast } from './ui';
+import { SupportScreen } from './support';
 import { clearPhoneNotifications } from './push';
 import { checkForUpdate, SITE_URL, type UpdateState } from './update';
 import { openLink } from './contact';
@@ -48,7 +49,7 @@ const navItems: { id: Screen; label: string; icon: IconName }[] = [
     { id: 'account', label: 'حسابي', icon: 'user' },
 ];
 
-const screens: Screen[] = ['home', 'offers', 'market', 'add', 'chat', 'account', 'shop', 'complaints', 'suggestions', 'requests', 'regdriver', 'regteacher', 'regbroker', 'regcraft', 'regs', 'myregs', 'driverasks', 'myasks', 'ideas', 'ownerasks', 'allchats', 'prices', 'person', 'personchat', 'dm', 'inbox', 'cases'];
+const screens: Screen[] = ['home', 'offers', 'market', 'add', 'chat', 'account', 'shop', 'complaints', 'suggestions', 'requests', 'regdriver', 'regteacher', 'regbroker', 'regcraft', 'regs', 'myregs', 'driverasks', 'myasks', 'ideas', 'ownerasks', 'allchats', 'prices', 'person', 'personchat', 'dm', 'inbox', 'cases', 'support'];
 
 function startScreen(): { screen: Screen; shopId: string | null } {
     const candidates: string[] = [];
@@ -78,7 +79,8 @@ function seedStack(start: { screen: Screen; shopId: string | null }): NavEntry[]
     const parent: Screen | null = start.screen === 'dm' ? 'inbox'
         : start.screen === 'personchat' ? 'asks'
             : start.screen === 'person' ? 'chat'
-                : null;
+                : start.screen === 'support' ? 'account'
+                    : null;
     const chain: NavEntry[] = parent ? [root, { screen: parent, shopId: null, key: navKey(), pushed: false }] : [root];
     return [...chain, { screen: start.screen, shopId: start.shopId, key: navKey(), pushed: false }];
 }
@@ -269,6 +271,7 @@ export function App() {
         }
         if (route === 'chat') { go('chat'); return; }
         if (route === 'inbox') { go('inbox'); return; }
+        if (route === 'support') { go('support'); return; }
         if (route.indexOf('dm:') === 0) { go('dm', route.slice(3)); return; }
         if (route.indexOf('shop:') === 0) { go('shop', route.slice(5)); return; }
         if (route.indexOf('ride:') === 0) {
@@ -327,6 +330,7 @@ export function App() {
         setHeaderPanel(null);
         clearPhoneNotifications();
         if (item.kind === 'chat') { go('chat'); return; }
+        if (item.kind === 'support') { go('support'); return; }
         if (item.kind === 'ask_new' || item.kind === 'ask_reply' || item.kind === 'ask_any') {
             if (item.ref) { go('ask', item.ref); return; }
             go('home');
@@ -459,6 +463,7 @@ export function App() {
             case 'add': return <AddScreen ctx={ctx} />;
             case 'chat': return <div className="mw-chat-wrap mw-chat-wrap-paper"><ChatScreen ctx={ctx} /></div>;
             case 'account': return <AccountScreen ctx={ctx} />;
+            case 'support': return <SupportScreen ctx={ctx} />;
             case 'prices': return <PricesScreen ctx={ctx} />;
             case 'shop': return id ? <ShopScreen ctx={ctx} shopId={id} /> : null;
             case 'complaints': return <ComplaintsScreen ctx={ctx} />;
