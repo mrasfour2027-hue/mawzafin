@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { Ctx } from './store';
+import { registerInnerBack, type Ctx } from './store';
 import { fetchOwnerThreads, fetchOwnerThread, deleteOwnerMessage, replyOwnerSupport, replyOwnerSupportPhoto, type OwnerChatRow, type OwnerChatMsg } from './supabaseLayer';
 import { useOnce } from './once';
 import { PhotoViewer } from './photoUI';
@@ -46,6 +46,16 @@ export function AllChatsScreen({ ctx }: { ctx: Ctx }) {
     };
 
     useEffect(() => { void loadList(); }, []);
+
+    // زر الرجوع يقفل الخيط المفتوح الأول ويرجّع للقائمة
+    useEffect(() => {
+        if (!open) return;
+        return registerInnerBack(() => {
+            setOpen(null);
+            void loadList();
+            return true;
+        });
+    }, [open?.kind, open?.id]);
 
     const openThread = async (row: OwnerChatRow) => {
         setOpen(row);

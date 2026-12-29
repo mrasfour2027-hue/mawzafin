@@ -190,3 +190,24 @@ export function ratingOf(state: AppState, shop: Shop): Rating {
     const weighted = bars.reduce((total, value, index) => total + value * (5 - index), 0);
     return { average: count ? Math.round((weighted / count) * 10) / 10 : 0, count, bars };
 }
+
+// زر الرجوع جوّه شاشة: أي شاشة فيها محادثة/خيط مفتوح كحالة محلية تسجّل handler هنا،
+// والرجوع بيقفل المفتوح الأول قبل ما ينزّل الشاشة نفسها.
+const innerBackHandlers: Array<() => boolean> = [];
+
+export function registerInnerBack(handler: () => boolean): () => void {
+    innerBackHandlers.push(handler);
+    return () => {
+        const index = innerBackHandlers.lastIndexOf(handler);
+        if (index >= 0) innerBackHandlers.splice(index, 1);
+    };
+}
+
+export function tryInnerBack(): boolean {
+    for (let i = innerBackHandlers.length - 1; i >= 0; i -= 1) {
+        try {
+            if (innerBackHandlers[i]()) return true;
+        } catch { /* handler failed: try the next one */ }
+    }
+    return false;
+}
