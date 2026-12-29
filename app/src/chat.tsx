@@ -369,8 +369,8 @@ export function ChatScreen({ ctx }: { ctx: Ctx }) {
                         </button>
                     ) : (
                         <div className="mw-toggle-row">
-                            <span><b>إشعارات الدردشة</b><em>الإشعارات في تطبيق الأندرويد بس. نزّل التطبيق من mawzafin.surge.sh.</em></span>
-                            <a className="mw-btn mw-btn-soft is-small" href="https://mawzafin.surge.sh" target="_blank" rel="noreferrer">
+                            <span><b>إشعارات الدردشة</b><em>الإشعارات في تطبيق الأندرويد بس. نزّل التطبيق من mrasfour2027-hue.github.io/mawzafin/download/.</em></span>
+                            <a className="mw-btn mw-btn-soft is-small" href="https://mrasfour2027-hue.github.io/mawzafin/download/" target="_blank" rel="noreferrer">
                                 <Icon name="phone" size={15} /><span>نزّل التطبيق</span>
                             </a>
                         </div>
@@ -519,4 +519,3 @@ export function ChatScreen({ ctx }: { ctx: Ctx }) {
         </div>
     );
 }
-
