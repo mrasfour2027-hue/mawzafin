@@ -1,0 +1,175 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Set up Android SDK
+        run: |
+          set -euo pipefail
+          SDKDIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDKDIR" >> "$GITHUB_ENV"
+          echo "$SDKDIR/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDKDIR/platform-tools" >> "$GITHUB_PATH"
+          SDKM=$(command -v sdkmanager || true)
+          if [ -z "$SDKM" ] && [ -x "$SDKDIR/cmdline-tools/latest/bin/sdkmanager" ]; then SDKM="$SDKDIR/cmdline-tools/latest/bin/sdkmanager"; fi
+          if [ -z "$SDKM" ]; then
+            mkdir -p "$SDKDIR/cmdline-tools"
+            curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q /tmp/cmdline-tools.zip -d "$SDKDIR/cmdline-tools"
+            mv "$SDKDIR/cmdline-tools/cmdline-tools" "$SDKDIR/cmdline-tools/latest"
+            SDKM="$SDKDIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          ls "$SDKDIR/platforms/android-34/android.jar" "$SDKDIR/build-tools/34.0.0/aapt2"
+
+      - name: Resolve libraries (Firebase/FCM + AndroidX)
+        run: |
+          set -euo pipefail
+          RESOLVE="$RUNNER_TEMP/resolve"
+          mkdir -p "$RESOLVE"
+          cd "$RESOLVE"
+          cat > settings.gradle <<'EOF'
+          rootProject.name = 'resolve-libs'
+          EOF
+          cat > build.gradle <<'EOF'
+          repositories {
+              google()
+              mavenCentral()
+          }
+          configurations {
+              libs
+          }
+          dependencies {
+              libs 'com.google.firebase:firebase-messaging:24.1.0'
+              libs 'com.google.firebase:firebase-common:21.0.0'
+              libs 'com.google.android.gms:play-services-tasks:18.1.0'
+              libs 'androidx.core:core:1.13.1'
+              libs 'org.jetbrains.kotlin:kotlin-stdlib:1.9.24'
+          }
+          tasks.register('copyLibs', Copy) {
+              from configurations.libs
+              into layout.buildDirectory.dir('libs')
+          }
+          EOF
+          gradle --no-daemon --console=plain copyLibs
+          ls -la build/libs
+          echo "RESOLVED_COUNT=$(ls build/libs | wc -l)"
+
+      - name: Build signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/apkbuild"
+          rm -rf "$WORK"
+          mkdir -p "$WORK"/{obj,dexout,gen,libs,aarres,reszips,aarx,dist}
+          cp -r android/java "$WORK/java"
+          cp -r android/res "$WORK/res"
+          cp android/AndroidManifest.xml "$WORK/AndroidManifest.xml"
+          cd "$WORK"
+
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          AJ="$ANDROID_HOME/platforms/android-34/android.jar"
+
+          EXTRA=""
+          idx=0
+          RESZIPS=""
+          for f in "$RUNNER_TEMP"/resolve/build/libs/*; do
+            case "$f" in
+              *.aar)
+                name=$(basename "$f" .aar)
+                dir="aarx/$name"
+                mkdir -p "$dir"
+                unzip -qo "$f" -d "$dir"
+                if [ -f "$dir/classes.jar" ]; then cp "$dir/classes.jar" "libs/$name.jar"; fi
+                if [ -d "$dir/res" ] && [ -n "$(ls -A "$dir/res" 2>/dev/null || true)" ]; then
+                  idx=$((idx+1))
+                  "$BT/aapt2" compile --dir "$dir/res" -o "reszips/aarres-$idx.zip"
+                  RESZIPS="$RESZIPS reszips/aarres-$idx.zip"
+                  pkg=$(grep -o 'package="[^"]*"' "$dir/AndroidManifest.xml" 2>/dev/null | head -1 | sed 's/package="//;s/"//' || true)
+                  if [ -n "$pkg" ]; then
+                    case ":$EXTRA:" in
+                      *":$pkg:"*) ;;
+                      *) EXTRA="${EXTRA:+$EXTRA:}$pkg" ;;
+                    esac
+                  fi
+                fi
+                ;;
+              *.jar)
+                cp "$f" libs/ ;;
+            esac
+          done
+          echo "LIB_JARS=$(ls libs | wc -l)"
+          echo "EXTRA_PACKAGES=$EXTRA"
+
+          "$BT/aapt2" compile --dir res -o compiled.zip
+          LINK_ARGS=(-o base.apk -I "$AJ" --manifest AndroidManifest.xml compiled.zip --java gen --min-sdk-version 24 --target-sdk-version 34 --auto-add-overlay)
+          for z in $RESZIPS; do LINK_ARGS+=("$z"); done
+          if [ -n "$EXTRA" ]; then LINK_ARGS+=(--extra-packages "$EXTRA"); fi
+          "$BT/aapt2" link "${LINK_ARGS[@]}"
+
+          javac -encoding UTF-8 -source 8 -target 8 -nowarn \
+            -classpath "$AJ:libs/*" -d obj $(find java gen -name '*.java')
+
+          "$BT/d8" --lib "$AJ" --min-api 24 --output dexout \
+            $(find obj -name '*.class') $(ls libs/*.jar)
+
+          ( cd dexout && for f in classes*.dex; do zip -q ../base.apk "$f"; done )
+
+          "$BT/zipalign" -f 4 base.apk aligned.apk
+
+          echo "$KEYSTORE_BASE64" | base64 -d > keystore.jks
+          chmod 600 keystore.jks
+          VERSION=$(grep -o 'android:versionName="[^"]*"' AndroidManifest.xml | head -1 | sed 's/.*="//;s/"//')
+          VCODE=$(grep -o 'android:versionCode="[^"]*"' AndroidManifest.xml | head -1 | sed 's/.*="//;s/"//')
+          echo "Building version $VERSION ($VCODE)"
+          "$BT/apksigner" sign --ks keystore.jks \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --out "mawzafin-$VERSION.apk" aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs "mawzafin-$VERSION.apk"
+          "$BT/aapt2" dump badging "mawzafin-$VERSION.apk" | head -5
+          cp "mawzafin-$VERSION.apk" dist/mawzafin.apk
+          ls -l dist/mawzafin.apk
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mawzafin.apk.
+          path: $uà®âœš[\ØZ[Ù\İÛX]Ş˜Yš[‹˜\ÂˆY‹[›ËYš[\ËY›İ[™ˆ\œ›Ü‚‚ˆH˜[YNˆX›\ÚÚ]Xˆ™[X\ÙBˆ[‚ˆÒÕÒÑSˆ	xëºéHÚ]X‹ÚÙ[ˆ_Bˆ[ˆˆÙ]Y][È\Y˜Z[ˆQÏH˜\ËIŞÈ[‹•‘T”ÒSÓˆ_H‚ˆYˆHÚ™[X\ÙHšY]È‰QÈˆK\™\È‰ÒUP—Ô‘TÔÒUÔ–Hˆ‹Ù]‹Û[‰ŒNÈ[‚ˆÚ™[X\ÙHÜ™X]H‰QÈˆK\™\È‰ÒUP—Ô‘TÔÒUÔ–HˆˆK]]H¶)öa6avb6.6`vb¶aˆ	ŞÈ[‹•‘T”ÒSÓˆ_HˆˆK[›İ\È¶*¶-ö*6b¶`ˆ6)öa6avb6.6`vb¶aˆ
+TÊH8 %6a¶,ö+¶*H	ŞÈ[‹•‘T”ÒSÓˆ_H8 %6b¶-6)öb6,H6.va6bH6)öa6avb6`¶.H6)öa6+6+öb¶+ÈÎ‹ËÛ\˜\Ù›İ\ŒŒËZYK™Ú]X‹š[ËÛX]Ş˜Yš[‹È‚ˆšBˆÚ™[X\ÙH\ØY‰QÈˆ‰•S“‘T—ÕSTØ\ØZ[Ù\İÛX]Ş˜Yš[‹˜\ÈˆK\™\È‰ÒUP—Ô‘TÔÒUÔ–HˆKXÛØ˜™\‚ˆÚ™[X\ÙHšY]È‰QÈˆK\™\È‰ÒUP—Ô‘TÔÒUÔ–HˆKZœÛÛˆ\›\ÜÙ]Â

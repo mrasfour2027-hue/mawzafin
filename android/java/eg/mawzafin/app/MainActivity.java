@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
     private static final int LOCATION_REQUEST = 42;
     private static final int FILE_REQUEST = 43;
     private static final int NOTIFY_REQUEST = 44;
-    private static final String SITE_URL = "https://mawzafin.surge.sh";
+    private static final String SITE_URL = "https://mrasfour2027-hue.github.io/mawzafin/";
 
     private WebView web;
     private GeolocationPermissions.Callback pendingLocationCallback;
@@ -195,7 +195,7 @@ public class MainActivity extends Activity {
             web = view;
             fallback.addView(view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             setContentView(fallback);
-            view.loadUrl("https://mawzafin.surge.sh/app/index.html");
+            view.loadUrl("https://mrasfour2027-hue.github.io/mawzafin/index.html");
         } catch (Throwable ignored) {
             try { setContentView(new TextView(this)); } catch (Throwable nothing) { }
         }
@@ -301,7 +301,7 @@ public class MainActivity extends Activity {
 
     /** A tapped notification carries the screen it is about; the app reads it once. */
     private String appUrl(Intent intent) {
-        String base = "https://mawzafin.surge.sh/app/index.html";
+        String base = "https://mrasfour2027-hue.github.io/mawzafin/index.html";
         StringBuilder url = new StringBuilder(base);
         String stamp = buildStamp();
         if (stamp.length() > 0) url.append("?b=").append(Uri.encode(stamp));
@@ -467,7 +467,7 @@ public class MainActivity extends Activity {
             String host = parsed.getHost() == null ? "" : parsed.getHost();
             // The app's own pages stay inside the app; every other domain goes to the phone,
             // so WhatsApp, a map, a shop's site or a payment page opens in its own app.
-            if (host.equals("mawzafin.surge.sh")) return false;
+            if (host.equals("mrasfour2027-hue.github.io")) return false;
             if (launchExternally(trimmed)) return true;
             Toast.makeText(this, "مفيش تطبيق على الموبايل يفتح اللينك ده", Toast.LENGTH_LONG).show();
             return true;
