@@ -125,7 +125,13 @@ export function App() {
     // they have to see that once, in their own language, instead of wondering.
     useEffect(() => {
         const timer = window.setInterval(() => {
-            if (runtime.notice) { setNotice(runtime.notice); runtime.notice = ''; }
+            if (runtime.notice) {
+                const text = runtime.notice;
+                runtime.notice = '';
+                let dismissed = '';
+                try { dismissed = localStorage.getItem('mawzafin.notice.dismissed') || ''; } catch { /* storage blocked */ }
+                if (text !== dismissed) setNotice(text);
+            }
             if (runtime.phoneMissing && state.profile.name) setPhoneGate(true);
         }, 700);
         return () => window.clearInterval(timer);
@@ -655,7 +661,10 @@ export function App() {
                     <div className="mw-screen-pad">
                         <div className="mw-save-bar is-failed">
                             <span>{notice}</span>
-                            <button type="button" onClick={() => setNotice('')}>تمام</button>
+                            <button type="button" onClick={() => {
+                                try { localStorage.setItem('mawzafin.notice.dismissed', notice); } catch { /* storage blocked */ }
+                                setNotice('');
+                            }}>تمام</button>
                         </div>
                     </div>
                 ) : null}
