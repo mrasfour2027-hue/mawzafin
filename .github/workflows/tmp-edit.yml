@@ -1,0 +1,29 @@
+name: Temp apply edits
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tmp-edit.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run one-off edits
+        run: python3 scripts/tmp_edit.py
+      - name: Commit and push
+        run: |
+          git config user.name "pally-edit"
+          git config user.email "pally-edit@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "feat(app): 4D icon images, weekly numbers section removed, report bodies, polling"
+            git push
+          fi
