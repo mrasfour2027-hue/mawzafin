@@ -3,8 +3,8 @@
  * ويقارن آخر إصدار منزّل على الموقع بالنسخة اللي متسطّبة على الموبايل.
  * لو اللي على الموبايل أقدم، بيطلع شريط فوق كل الشاشات بيوديه على صفحة التنزيل.
  */
-const VERSION_URL = 'https://mawzafin.surge.sh/version.json';
-export const SITE_URL = 'https://mawzafin.surge.sh';
+const VERSION_URL = 'https://mrasfour2027-hue.github.io/mawzafin/version.json';
+export const SITE_URL = 'https://mrasfour2027-hue.github.io/mawzafin/';
 
 export type UpdateState = { latest: string; installed: string } | null;
 

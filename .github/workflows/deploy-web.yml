@@ -20,6 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Fetch APK and copy logo for download page
+        run: |
+          mkdir -p app/public/download
+          cp app/src/assets/logo.png app/public/download/logo.png
+          curl -fsSL -o app/public/mawzafin.apk https://github.com/mrasfour2027-hue/mawzafin/releases/download/apk-1.31/mawzafin.apk
+          ls -la app/public/mawzafin.apk app/public/download/logo.png
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22

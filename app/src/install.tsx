@@ -12,7 +12,7 @@ import { installSnapshot, promptInstall, subscribeInstall } from './pwaInstall';
  */
 
 const KEY = 'mawzafin.install.v1';
-export const APK_URL = 'https://mawzafin.surge.sh/mawzafin.apk';
+export const APK_URL = 'https://mrasfour2027-hue.github.io/mawzafin/mawzafin.apk';
 
 function alreadyAsked(): boolean {
     try { return Boolean(window.localStorage.getItem(KEY)); } catch { return true; }
