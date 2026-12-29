@@ -611,7 +611,7 @@ export function App() {
                                         <div className="mw-push-row">
                                             <b>الإشعارات في تطبيق الأندرويد بس</b>
                                             <p className="mw-note mw-fine">المتصفح مش بيوصّل إشعارات. نزّل التطبيق وهتوصلك طلبات المشوار والعروض أول ما تنزل.</p>
-                                            <a className="mw-btn mw-btn-soft is-small" href="https://mawzafin.surge.sh" target="_blank" rel="noreferrer">
+                                            <a className="mw-btn mw-btn-soft is-small" href="https://mrasfour2027-hue.github.io/mawzafin/download/" target="_blank" rel="noreferrer">
                                                 <Icon name="phone" size={15} /><span>نزّل التطبيق</span>
                                             </a>
                                         </div>
@@ -724,4 +724,3 @@ export function App() {
         </div>
     );
 }
-
