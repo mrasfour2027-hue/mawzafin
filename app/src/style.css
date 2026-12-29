@@ -1705,3 +1705,9 @@ html[data-theme='dark'] .mw-link-code b { color: #cfe0ff; }
         padding-bottom: 0;
     }
 }
+
+/* صندوق الشات في الوضع المليان: البادينج داخل الحساب عشان الكومبوزر مايتقطعش على أي طول شاشة */
+.mw-app.is-fullscreen .mw-chat-wrap.mw-chat-wrap-paper > .mw-screen.mw-chat,
+.mw-app.is-fullscreen .mw-page > .mw-screen.mw-chat {
+    box-sizing: border-box;
+}
