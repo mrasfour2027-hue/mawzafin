@@ -22,7 +22,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
 
@@ -33,7 +33,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVtenFvbXhpY3ZnYXp0bmZkbnF2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTkwMzcsImV4cCI6MjExMTczNTAzN30.wR5BsNrEOTTzDECevbqs0p6hm2LkVGvMzgxecCqo3xA
         run: |
           npm ci
-          npm run build
+          npx vite build
 
       - uses: actions/configure-pages@v5
 
