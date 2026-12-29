@@ -1637,3 +1637,14 @@ html[data-theme='dark'] .mw-pwa-done { color: #4fd1a5; }
     word-break: break-all;
 }
 
+
+/* كود ربط جهاز تاني بنفس الحساب */
+.mw-link-code {
+    display: flex; flex-direction: column; gap: 3px; align-items: center;
+    background: #f2f6ff; border: 1px dashed #b9cdf7; border-radius: 12px;
+    padding: 10px; margin: 6px 0;
+}
+.mw-link-code b { font-size: 26px; font-weight: 800; letter-spacing: 6px; direction: ltr; color: #1f3b73; }
+.mw-link-code p { margin: 0; font-size: 11.5px; line-height: 1.6; color: var(--mw-ink-2); text-align: center; }
+html[data-theme='dark'] .mw-link-code { background: #16233a; border-color: #2c4570; }
+html[data-theme='dark'] .mw-link-code b { color: #cfe0ff; }

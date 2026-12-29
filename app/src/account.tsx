@@ -7,7 +7,7 @@ import { useOnce } from './once';
 import { appVersionLabel, contactLink, telegramLink, openContact, openLink } from './contact';
 import { SupportPanel } from './support';
 import { InstallCard } from './pwaInstallUI';
-import { runtime, saveShopPlace, saveProfilePrefs, setDriver, fetchDriverState, waitForSync, fetchAd, saveAd, uploadAdMedia, fetchDriverInbox, fetchMyPhoto, uploadMyPhoto, clearMyPhoto, claimShop, releaseShop, refreshNow, type AdSlot } from './supabaseLayer';
+import { runtime, saveShopPlace, saveProfilePrefs, setDriver, fetchDriverState, waitForSync, fetchAd, saveAd, uploadAdMedia, fetchDriverInbox, fetchMyPhoto, uploadMyPhoto, clearMyPhoto, claimShop, releaseShop, refreshNow, deviceLinkStart, fetchDevices, revokeDevice, timeAgo, type AdSlot, type DeviceRow } from './supabaseLayer';
 import { arabicNumber } from './arabic';
 import { myAvatar } from './avatar';
 import type { DriverVehicle } from './store';
@@ -27,6 +27,29 @@ export function AccountScreen({ ctx }: { ctx: Ctx }) {
         void fetchMyPhoto().then((key) => { if (alive) setPhotoState(key ? myAvatar.photo : ''); });
         return () => { alive = false; };
     }, []);
+    // «الأجهزة اللي داخلة»: كود بيربط جهاز تاني بنفس الحساب، من غير SMS
+    const [devices, setDevices] = useState<DeviceRow[] | null>(null);
+    const [linkCode, setLinkCode] = useState('');
+    const [linkBusy, setLinkBusy] = useState(false);
+    useEffect(() => {
+        let alive = true;
+        void fetchDevices().then((rows) => { if (alive) setDevices(rows); });
+        return () => { alive = false; };
+    }, []);
+    const makeLinkCode = async () => {
+        setLinkBusy(true);
+        const code = await deviceLinkStart();
+        setLinkBusy(false);
+        if (!code) { ctx.toast('مقدرناش نعمل الكود، جرّب تاني'); return; }
+        setLinkCode(code);
+    };
+    const dropDevice = async (id: string) => {
+        const done = await revokeDevice(id);
+        if (!done) { ctx.toast('مقدرناش نشيل الجهاز، جرّب تاني'); return; }
+        setDevices((current) => (current ? current.filter((device) => device.id !== id) : current));
+        ctx.toast('الجهاز اتشال من حسابك');
+    };
+
     const pickPhoto = async (file: File | null | undefined) => {
         if (!file) return;
         setPhotoBusy(true);
@@ -487,6 +510,27 @@ export function AccountScreen({ ctx }: { ctx: Ctx }) {
                         </Panel>
                     ) : null}
 
+
+                    <div className="mw-section-head"><h3>الأجهزة اللي داخلة</h3><span className="mw-muted">{devices ? devices.length : 0}</span></div>
+                    {devices === null ? <p className="mw-note">بنجيب أجهزتك…</p> : devices.map((device) => (
+                        <div key={device.id} className="mw-line-item is-static">
+                            <div>
+                                <b>{device.label || 'جهاز'}{device.current ? ' · الجهاز ده' : ''}</b>
+                                <p>داخل من {timeAgo(device.created_at)}</p>
+                            </div>
+                            {device.current ? <span className="mw-muted">الحالي</span>
+                                : <Btn variant="outline" small icon="trash" onClick={once(() => { void dropDevice(device.id); })}>شيله</Btn>}
+                        </div>
+                    ))}
+
+                    {linkCode ? (
+                        <div className="mw-link-code">
+                            <b>{linkCode}</b>
+                            <p>اكتب الكود ده في الجهاز التاني من شاشة الدخول: «عندك كود من جهاز تاني؟». صالح ١٠ دقايق، ولمرة واحدة.</p>
+                        </div>
+                    ) : null}
+
+                    <Btn variant="soft" small icon="key" disabled={linkBusy} onClick={once(() => { void makeLinkCode(); })}>{linkBusy ? 'بنعمل الكود…' : 'اربط جهاز تاني بكود'}</Btn>
 
                     <div className="mw-section-head"><h3>تقييماتي</h3><span className="mw-muted">{myReviews.length}</span></div>
                     {myReviews.length ? myReviews.map((review) => {
