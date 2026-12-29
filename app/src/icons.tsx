@@ -1,4 +1,13 @@
 import React from 'react';
+import artHome from './icons4d/home.png';
+import artOffers from './icons4d/offers.png';
+import artMarket from './icons4d/market.png';
+import artChat from './icons4d/chat.png';
+import artProfile from './icons4d/profile.png';
+import artStore from './icons4d/store.png';
+import artPharmacy from './icons4d/pharmacy.png';
+import artCar from './icons4d/car.png';
+import artTools from './icons4d/tools.png';
 
 export type IconName =
     | 'bell' | 'pin' | 'search' | 'sliders' | 'warning' | 'home' | 'gift' | 'plus' | 'chat' | 'user'
@@ -64,7 +73,26 @@ const paths: Record<IconName, React.ReactNode> = {
     cap: <><path d="M3 6.5 12 4l9 2.5-9 2.5z" /><path d="M7 9v6.5c0 1.6 2.2 2.5 5 2.5s5-.9 5-2.5V9" /></>,
 };
 
+const artIcons: Partial<Record<IconName, string>> = {
+    home: artHome,
+    gift: artOffers,
+    bag: artMarket,
+    chat: artChat,
+    user: artProfile,
+    store: artStore,
+    pill: artPharmacy,
+    car: artCar,
+    tool: artTools,
+};
+
 export function Icon({ name, size = 22, filled = false, className }: { name: IconName; size?: number; filled?: boolean; className?: string }) {
+    const art = artIcons[name];
+    if (art) {
+        return (
+            <img src={art} width={size} height={size} className={className} alt="" aria-hidden="true" draggable={false}
+                style={{ width: size, height: size, objectFit: 'contain', display: 'inline-block', verticalAlign: 'middle', flex: 'none' }} />
+        );
+    }
     return (
         <svg viewBox="0 0 24 24" width={size} height={size} className={className} aria-hidden="true"
             fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={filled ? 0 : 1.7}

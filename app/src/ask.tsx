@@ -56,6 +56,20 @@ export function AskScreen({ ctx, threadId }: { ctx: Ctx; threadId: string }) {
         setAdmin(data.admin);
     };
 
+    // بـولينج خفيف كل ٦ ثواني: الرد بيوصل من الطرف التاني وإحنا فاتحين الشات
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            void askOpen(threadId)
+                .then((data) => {
+                    setMessages(data.messages);
+                    setOwner(data.owner);
+                    setAdmin(data.admin);
+                })
+                .catch(() => undefined);
+        }, 6000);
+        return () => window.clearInterval(timer);
+    }, [threadId]);
+
     const send = async () => {
         const text = draft.trim();
         if (!text) return;
@@ -211,6 +225,25 @@ export function AskInboxScreen({ ctx }: { ctx: Ctx }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // بـولينج خفيف كل ٦ ثواني: قايمة الرسايل تفضل حية والشاشة مفتوحة
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            void fetchAskInbox()
+                .then((fresh) => {
+                    ctx.update((current) => ({ ...current, asks: fresh.mine, shopAsks: fresh.shop, adminAsks: fresh.admin }));
+                    setFailed(false);
+                })
+                .catch(() => undefined);
+            if (runtime.isOwner) {
+                void fetchOwnerThreads()
+                    .then((rows) => setMineThreads(rows.filter((row) => row.mine)))
+                    .catch(() => undefined);
+            }
+        }, 6000);
+        return () => window.clearInterval(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const shopThreads = ctx.state.shopAsks ?? [];
     const adminThreads = (ctx.state.adminAsks ?? []).filter((item) => !shopThreads.some((own) => own.id === item.id));
     const mineList = mineThreads ?? [];
@@ -314,6 +347,16 @@ export function OwnerAsksScreen({ ctx }: { ctx: Ctx }) {
             .then((list) => { if (alive) setRows(list); })
             .catch(() => { if (alive) { setRows([]); setFailed(true); } });
         return () => { alive = false; };
+    }, []);
+
+    // بـولينج خفيف كل ٦ ثواني: المحادثات الجديدة تبان من غير ما تفتح الشاشة من الأول
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            void fetchAllShopAsks()
+                .then((list) => setRows(list))
+                .catch(() => undefined);
+        }, 6000);
+        return () => window.clearInterval(timer);
     }, []);
 
     const label = (id: string) => categories.find((item) => item.id === id)?.label ?? id;

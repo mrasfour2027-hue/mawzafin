@@ -1637,26 +1637,3 @@ html[data-theme='dark'] .mw-pwa-done { color: #4fd1a5; }
     word-break: break-all;
 }
 
-/* كارت «أرقام الأسبوع»: أرقام المنطقة في آخر ٧ أيام */
-.mw-week {
-    margin: 12px 0;
-    padding: 14px;
-    border: 1px solid var(--mw-line);
-    border-radius: 16px;
-    background: var(--mw-card);
-}
-.mw-week-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.mw-week-ic {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 34px; height: 34px; border-radius: 11px;
-    background: var(--mw-coral-soft); color: var(--mw-coral);
-}
-.mw-week-head b { display: block; font-size: 14px; color: var(--mw-ink); }
-.mw-week-head em { display: block; font-size: 11px; font-style: normal; color: var(--mw-ink-2); margin-top: 2px; }
-.mw-week-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.mw-week-cell {
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    padding: 8px 4px; border-radius: 12px; background: var(--mw-bg);
-}
-.mw-week-cell b { font-size: 16px; color: var(--mw-ink); }
-.mw-week-cell span { font-size: 10px; color: var(--mw-ink-2); text-align: center; }

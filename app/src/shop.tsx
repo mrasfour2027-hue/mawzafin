@@ -124,7 +124,7 @@ export function ShopScreen({ ctx, shopId }: { ctx: Ctx; shopId: string }) {
         ctx.update((state) => ({
             ...state,
             reportedReviews: [...state.reportedReviews, review.id],
-            reports: [{ id: newId('rep'), target: `تقييم من ${review.author}`, reason: 'تقييم مخالف', text: '', when: 'الآن', by: 'مجهول الهوية', mine: true, status: reportStatus.open }, ...state.reports],
+            reports: [{ id: newId('rep'), target: `تقييم من ${review.author}`, reason: 'تقييم مخالف', text: 'بلاغ عن تقييم', when: 'الآن', by: 'مجهول الهوية', mine: true, status: reportStatus.open }, ...state.reports],
             complaintsSeen: state.reports.length + 1,
         }));
         ctx.toast('تم إبلاغ المشرفين عن التقييم');
@@ -133,7 +133,7 @@ export function ShopScreen({ ctx, shopId }: { ctx: Ctx; shopId: string }) {
     const submitShopReport = () => {
         ctx.update((state) => ({
             ...state,
-            reports: [{ id: newId('rep'), target: shop.name, reason: reportReason || 'سبب آخر', text: '', when: 'الآن', by: 'مجهول الهوية', mine: true, status: reportStatus.open }, ...state.reports],
+            reports: [{ id: newId('rep'), target: shop.name, reason: reportReason || 'سبب آخر', text: 'بلاغ عن محل', when: 'الآن', by: 'مجهول الهوية', mine: true, status: reportStatus.open }, ...state.reports],
             complaintsSeen: state.reports.length + 1,
         }));
         setSentReport(true);

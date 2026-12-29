@@ -12,7 +12,6 @@ import { saveComplaint, leaveRide, takeRide, finishRide, cancelMyRide, setRideFa
 import { AdBanner } from './adBanner';
 import { PREVIEW_AD, PreviewAdBanner } from './previewAd';
 import { fetchDailyPrices, type PriceRow } from './supabaseLayer';
-import { fetchWeeklyNumbers, type WeeklyNumbers } from './supabaseLayer';
 import { RegisterStrip } from './registrations';
 import { InstallPrompt } from './install';
 import { markSeen, newestAt } from './unread';
@@ -359,10 +358,6 @@ export function HomeScreen({ ctx }: { ctx: Ctx }) {
 
             <RegisterStrip ctx={ctx} />
 
-            <WeeklyNumbersCard />
-
-
-
             {panel === 'filters' ? (
                 <Panel title="منطقتنا والفلاتر" subtitle={`${area.name}، ${area.city}`} onClose={() => setPanel(null)}>
                     <div className="mw-chip-row">
@@ -586,47 +581,5 @@ export function HomeScreen({ ctx }: { ctx: Ctx }) {
                 </div>
             )}
         </div>
-    );
-}
-
-/**
- * «أرقام الأسبوع»: أرقام المنطقة في آخر ٧ أيام، بتيجي مجمّعة من السيرفر
- * (عدد أشخاص، عروض، تقييمات، رسايل) — مفيش أسماء ولا تفاصيل حد فيها.
- */
-function WeeklyNumbersCard() {
-    const [numbers, setNumbers] = useState<WeeklyNumbers | null>(null);
-    useEffect(() => {
-        let alive = true;
-        void fetchWeeklyNumbers().then((data) => { if (alive && data) setNumbers(data); }).catch(() => { /* الأرقام الزينة، مش هتوقف الرئيسية */ });
-        return () => { alive = false; };
-    }, []);
-    if (!numbers) return null;
-    const cells = [
-        { label: 'جار جديد', value: numbers.people },
-        { label: 'عرض جديد', value: numbers.offers },
-        { label: 'تقييم جديد', value: numbers.reviews },
-        { label: 'رسالة في المنطقة', value: numbers.messages },
-        { label: 'سؤال لمحل', value: numbers.shop_msgs },
-        { label: 'مشوار', value: numbers.rides },
-    ].filter((cell) => cell.value > 0);
-    if (!cells.length) return null;
-    return (
-        <section className="mw-week">
-            <div className="mw-week-head">
-                <span className="mw-week-ic"><Icon name="grid" size={18} /></span>
-                <div>
-                    <b>أرقام الأسبوع</b>
-                    <em>آخر ٧ أيام في منطقتنا · {arabicNumber(numbers.shops_total)} محل و{arabicNumber(numbers.people_total)} جار</em>
-                </div>
-            </div>
-            <div className="mw-week-grid">
-                {cells.map((cell) => (
-                    <div key={cell.label} className="mw-week-cell">
-                        <b>{arabicNumber(cell.value)}</b>
-                        <span>{cell.label}</span>
-                    </div>
-                ))}
-            </div>
-        </section>
     );
 }

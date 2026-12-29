@@ -525,23 +525,6 @@ export async function fetchNotifications(): Promise<{ items: Notif[]; unread: nu
     return { items, unread: data.unread ?? items.filter((item) => item.unread).length };
 }
 
-/** «أرقام الأسبوع»: مجاميع آخر ٧ أيام من السيرفر — أرقام بس، مفيش أسماء. */
-export type WeeklyNumbers = {
-    people: number; offers: number; reviews: number; messages: number;
-    shop_msgs: number; rides: number; done: number; replies: number;
-    shops_total: number; people_total: number;
-};
-
-export async function fetchWeeklyNumbers(): Promise<WeeklyNumbers | null> {
-    try {
-        const response = await req('rpc/weekly_numbers', { method: 'POST', body: '{}' });
-        if (!response.ok) return null;
-        const data = await response.json() as WeeklyNumbers;
-        if (!data || typeof data.people_total !== 'number') return null;
-        return data;
-    } catch { return null; }
-}
-
 /**
  * صندوق المحل: أسئلتي أنا، أسئلة العملاء على المحلات اللي أنا صاحبها،
  * وصاحب التطبيق عنده كمان كل محلات المنطقة (عشان أي محادثة توصله تفضل موجودة في قايمة).

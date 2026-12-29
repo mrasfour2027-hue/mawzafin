@@ -895,7 +895,13 @@ export function AskChatPanel({ ctx, requestId, who, onClose }: { ctx: Ctx; reque
         setRequestBody(data.request?.body ?? '');
     };
 
-    useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+    useEffect(() => {
+        void load().catch(() => undefined);
+        // بـولينج خفيف كل ٦ ثواني: الرسايل الجديدة تيجي لوحدها والشات مفتوح
+        const timer = window.setInterval(() => { void load().catch(() => undefined); }, 6000);
+        return () => window.clearInterval(timer);
+        /* eslint-disable-next-line react-hooks/exhaustive-deps */
+    }, []);
 
     const send = async () => {
         const text = draft.trim();
@@ -950,7 +956,13 @@ function DmChatPanel({ ctx, dm, onClose }: { ctx: Ctx; dm: string; onClose: () =
         setList(data.messages);
     };
 
-    useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+    useEffect(() => {
+        void load().catch(() => undefined);
+        // بـولينج خفيف كل ٦ ثواني: الرسايل الجديدة تيجي لوحدها والشات مفتوح
+        const timer = window.setInterval(() => { void load().catch(() => undefined); }, 6000);
+        return () => window.clearInterval(timer);
+        /* eslint-disable-next-line react-hooks/exhaustive-deps */
+    }, []);
 
     const send = async () => {
         const text = draft.trim();
@@ -997,7 +1009,13 @@ function PairThreadPanel({ ctx, dm, who, onClose }: { ctx: Ctx; dm: string; who:
         try { setList(await fetchOwnerThread('dm', dm)); } catch { setList([]); }
     };
 
-    useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+    useEffect(() => {
+        void load().catch(() => undefined);
+        // بـولينج خفيف كل ٦ ثواني: الرسايل الجديدة تيجي لوحدها والشات مفتوح
+        const timer = window.setInterval(() => { void load().catch(() => undefined); }, 6000);
+        return () => window.clearInterval(timer);
+        /* eslint-disable-next-line react-hooks/exhaustive-deps */
+    }, []);
 
     const remove = async (id: string) => {
         try {
