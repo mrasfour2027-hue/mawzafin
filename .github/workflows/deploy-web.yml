@@ -26,7 +26,7 @@ jobs:
         run: |
           mkdir -p app/public/download
           cp app/src/assets/logo.png app/public/download/logo.png
-          URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/mrasfour2027-hue/mawzafin/releases?per_page=30" | python3 -c "import sys,json; rels=[r for r in json.load(sys.stdin) if r.get('tag_name','').startswith('apk-')]; rels.sort(key=lambda r: r.get('created_at','')); print(next(a['browser_download_url'] for r in rels for a in r.get('assets',[]) if a['name']=='mawzafin.apk'))")
+          URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/mrasfour2027-hue/mawzafin/releases?per_page=30" | python3 -c "import sys,json; rels=[r for r in json.load(sys.stdin) if r.get('tag_name','').startswith('apk-')]; rels.sort(key=lambda r: r.get('created_at',''), reverse=True); print(next(a['browser_download_url'] for r in rels for a in r.get('assets',[]) if a['name']=='mawzafin.apk'))")
           echo "Downloading APK from $URL"
           curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -o app/public/mawzafin.apk "$URL"
           ls -la app/public/mawzafin.apk app/public/download/logo.png
