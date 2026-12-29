@@ -180,3 +180,23 @@
     width: 38px; height: 38px; border-radius: 999px;
     background: rgba(255,255,255,0.16); color: #fff; display: grid; place-items: center;
 }
+
+/* تعليقات خدمات الجيران (v74) */
+.nb-comments { margin-top: 4px; border-top: 1px dashed var(--mw-line); padding-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.nb-comment-toggle {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 5px;
+    border: 0; background: var(--mw-bg); color: var(--mw-ink-2);
+    border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700;
+}
+.nb-comment-toggle.is-open { background: var(--mw-coral-soft); color: #dd5636; }
+.nb-comment-box { display: flex; flex-direction: column; gap: 6px; }
+.nb-comment-empty { margin: 0; font-size: 11.5px; color: var(--mw-ink-3); }
+.nb-comment-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.nb-comment-list li { background: var(--mw-bg); border-radius: 10px; padding: 6px 9px; display: flex; flex-direction: column; gap: 2px; }
+.nb-comment-head { display: flex; align-items: center; gap: 6px; }
+.nb-comment-head b { font-size: 11.5px; color: var(--mw-ink); }
+.nb-comment-head .nb-meta { margin: 0; }
+.nb-comment-del { margin-inline-start: auto; border: 0; background: none; color: var(--mw-ink-3); padding: 2px; display: grid; place-items: center; }
+.nb-comment-list p { margin: 0; font-size: 12.5px; color: var(--mw-ink); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.nb-comment-form { display: flex; align-items: center; gap: 6px; }
+.nb-comment-input { flex: 1; min-width: 0; font-size: 12.5px; padding: 7px 10px; }

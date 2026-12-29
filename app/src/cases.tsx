@@ -9,30 +9,32 @@ import './cases.css';
 
 /* ───────────── الأنواع والربط مع السيرفر ───────────── */
 
-export type NbAlert = { id: string; kind: string; note: string; resolved: boolean; photo?: string | null; created_at: string; mine: boolean; name: string };
+export type NbAlert = { id: string; kind: string; note: string; resolved: boolean; photo?: string | null; created_at: string; mine: boolean; name: string; comments_count?: number };
 export type NbGroup = {
     id: string; shop: string; items: string; people: number; amount: number | null; note: string;
-    photo?: string | null; status: string; created_at: string; mine: boolean; name: string;
+    photo?: string | null; status: string; created_at: string; mine: boolean; name: string; comments_count?: number;
     join_count: number; joined: boolean; joiners: string[];
 };
 export type NbTrip = {
     id: string; from: string; to: string; when: string; seats: number; note: string; contact: string;
-    photo?: string | null; status: string; created_at: string; mine: boolean; name: string;
+    photo?: string | null; status: string; created_at: string; mine: boolean; name: string; comments_count?: number;
     join_count: number; joined: boolean; joiners: string[];
 };
-export type NbOffer = { id: string; craft: string; title: string; price: string; note: string; phone: string; photo?: string | null; created_at: string; mine: boolean; name: string };
-export type NbQueueItem = { id: string; craftsman: string; craft: string; price: string; note: string; position: number; photo?: string | null; created_at: string; mine: boolean; name: string };
-export type NbJob = { id: string; title: string; employer: string; details: string; pay: string; phone: string; photo?: string | null; created_at: string; mine: boolean; name: string };
-export type NbLost = { id: string; lost_kind: string; title: string; details: string; place: string; contact: string; status: string; photo?: string | null; created_at: string; mine: boolean; name: string };
-export type NbEvent = { id: string; event_kind: string; title: string; place: string; when: string; note: string; photo?: string | null; created_at: string; mine: boolean; name: string };
+export type NbOffer = { id: string; craft: string; title: string; price: string; note: string; phone: string; photo?: string | null; created_at: string; mine: boolean; name: string; comments_count?: number };
+export type NbQueueItem = { id: string; craftsman: string; craft: string; price: string; note: string; position: number; photo?: string | null; created_at: string; mine: boolean; name: string; comments_count?: number };
+export type NbJob = { id: string; title: string; employer: string; details: string; pay: string; phone: string; photo?: string | null; created_at: string; mine: boolean; name: string; comments_count?: number };
+export type NbLost = { id: string; lost_kind: string; title: string; details: string; place: string; contact: string; status: string; photo?: string | null; created_at: string; mine: boolean; name: string; comments_count?: number };
+export type NbEvent = { id: string; event_kind: string; title: string; place: string; when: string; note: string; photo?: string | null; created_at: string; mine: boolean; name: string; comments_count?: number };
 export type NbCare = {
     id: string; elder: string; address: string; request: string; contact: string; photo?: string | null; status: string;
-    created_at: string; mine: boolean; name: string; helped: boolean; helps: { name: string; done: boolean }[];
+    created_at: string; mine: boolean; name: string; comments_count?: number; helped: boolean; helps: { name: string; done: boolean }[];
 };
 export type NbList = {
     alerts: NbAlert[]; groups: NbGroup[]; trips: NbTrip[]; offers: NbOffer[];
     queue: NbQueueItem[]; jobs: NbJob[]; lost: NbLost[]; events: NbEvent[]; care: NbCare[];
 };
+
+export type NbComment = { id: string; author: string; body: string; created_at: string; mine: boolean; can_delete: boolean };
 
 export type ReviewParty = {
     review_id: string; shop_id: string; shop: string; author: string; stars: number; body: string;
@@ -63,6 +65,12 @@ export const nbPost = (kind: string, id: string, data: Record<string, unknown>) 
     nbRpc<{ ok: boolean; id: string }>('nb_post', { p_kind: kind, p_id: id, p_data: data });
 export const nbAct = (kind: string, id: string, action: string, note = '') =>
     nbRpc<{ ok: boolean }>('nb_act', { p_kind: kind, p_id: id, p_action: action, p_note: note });
+export const nbComment = (kind: string, itemId: string, body: string) =>
+    nbRpc<{ ok: boolean; id: string }>('nb_comment', { p_kind: kind, p_item_id: itemId, p_body: body });
+export const nbComments = (kind: string, itemId: string) =>
+    nbRpc<{ comments: NbComment[] }>('nb_comments', { p_kind: kind, p_item_id: itemId });
+export const nbCommentDelete = (id: string) =>
+    nbRpc<{ ok: boolean }>('nb_comment_del', { p_id: id });
 export const reviewConfirm = (reviewId: string) =>
     nbRpc<{ ok: boolean; customer_ok: boolean; shop_ok: boolean; verified: boolean }>('review_confirm', { p_review_id: reviewId });
 export const reviewVerified = () => nbRpc<ReviewVerified>('review_verified', {});
@@ -229,6 +237,107 @@ function NbPhoto({ photo }: { photo?: string | null }) {
     );
 }
 
+function NbComments({ kind, itemId, count, ctx, onChanged }: {
+    kind: string;
+    itemId: string;
+    count: number;
+    ctx: Ctx;
+    onChanged: () => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const [items, setItems] = useState<NbComment[] | null>(null);
+    const [text, setText] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [sending, setSending] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [total, setTotal] = useState(count);
+
+    useEffect(() => { setTotal(count); }, [count]);
+
+    const fetchComments = () => {
+        setLoading(true);
+        nbComments(kind, itemId)
+            .then((result) => {
+                const list = result && Array.isArray(result.comments) ? result.comments : [];
+                setItems(list);
+                setTotal(list.length);
+                setFailed(false);
+            })
+            .catch(() => setFailed(true))
+            .finally(() => setLoading(false));
+    };
+
+    const toggle = () => {
+        if (open) { setOpen(false); return; }
+        setOpen(true);
+        setItems(null);
+        fetchComments();
+    };
+
+    const send = () => {
+        const body = text.trim();
+        if (!body || sending) return;
+        setSending(true);
+        nbComment(kind, itemId, body)
+            .then(() => {
+                setText('');
+                fetchComments();
+                onChanged();
+            })
+            .catch(() => ctx.toast('مش عارفين نبعت التعليق دلوقتي، جرّب تاني'))
+            .finally(() => setSending(false));
+    };
+
+    const remove = (id: string) => {
+        nbCommentDelete(id)
+            .then(() => { fetchComments(); onChanged(); })
+            .catch(() => ctx.toast('مش عارفين نمسح التعليق دلوقتي، جرّب تاني'));
+    };
+
+    return (
+        <div className="nb-comments">
+            <button type="button" className={open ? 'nb-comment-toggle is-open' : 'nb-comment-toggle'}
+                aria-expanded={open} onClick={toggle}>
+                <span>💬 تعليق{total > 0 ? ` (${total})` : ''}</span>
+            </button>
+            {open ? (
+                <div className="nb-comment-box">
+                    {loading && !items ? <p className="nb-comment-empty">بيلوّد التعليقات…</p> : null}
+                    {failed && !items ? <p className="nb-comment-empty">مش عارفين نجيب التعليقات دلوقتي.</p> : null}
+                    {items && items.length === 0 ? <p className="nb-comment-empty">لسه مفيش تعليقات. كن أول واحد يعلّق.</p> : null}
+                    {items && items.length > 0 ? (
+                        <ul className="nb-comment-list">
+                            {items.map((comment) => (
+                                <li key={comment.id}>
+                                    <div className="nb-comment-head">
+                                        <b>{comment.author}</b>
+                                        <span className="nb-meta">{timeAgo(comment.created_at)}</span>
+                                        {comment.can_delete ? (
+                                            <button type="button" className="nb-comment-del" aria-label="امسح التعليق"
+                                                onClick={() => remove(comment.id)}>
+                                                <Icon name="trash" size={12} />
+                                            </button>
+                                        ) : null}
+                                    </div>
+                                    <p>{comment.body}</p>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : null}
+                    <div className="nb-comment-form">
+                        <input className="mw-input nb-comment-input" value={text} maxLength={400}
+                            placeholder="اكتب تعليق…" onChange={(event) => setText(event.target.value)}
+                            onKeyDown={(event) => { if (event.key === 'Enter') send(); }} />
+                        <button type="button" className="nb-btn is-primary" disabled={sending || !text.trim()} onClick={send}>
+                            <Icon name="send" size={13} /><span>{sending ? 'بيبعت…' : 'يلا'}</span>
+                        </button>
+                    </div>
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
 function CallBtn({ phone, label = 'اتصل' }: { phone: string; label?: string }) {
     if (!phone) return null;
     return (
@@ -353,6 +462,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                         </button>
                                     </div>
                                 ) : null}
+                                <NbComments kind="alert" itemId={item.id} count={item.comments_count ?? 0} ctx={ctx} onChanged={load} />
                             </li>
                         ))}
                     </ul>
@@ -424,6 +534,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                         </button>
                                     )}
                                 </div>
+                                <NbComments kind="group" itemId={item.id} count={item.comments_count ?? 0} ctx={ctx} onChanged={load} />
                             </li>
                         ))}
                     </ul>
@@ -496,6 +607,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                         </button>
                                     )}
                                 </div>
+                                <NbComments kind="trip" itemId={item.id} count={item.comments_count ?? 0} ctx={ctx} onChanged={load} />
                             </li>
                         ))}
                     </ul>
@@ -551,6 +663,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                         </button>
                                     ) : null}
                                 </div>
+                                <NbComments kind="offer" itemId={item.id} count={item.comments_count ?? 0} ctx={ctx} onChanged={load} />
                             </li>
                         ))}
                     </ul>
@@ -607,6 +720,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                         </button>
                                     </div>
                                 ) : null}
+                                <NbComments kind="queue" itemId={item.id} count={item.comments_count ?? 0} ctx={ctx} onChanged={load} />
                             </li>
                         ))}
                     </ul>
@@ -662,6 +776,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                         </button>
                                     ) : null}
                                 </div>
+                                <NbComments kind="job" itemId={item.id} count={item.comments_count ?? 0} ctx={ctx} onChanged={load} />
                             </li>
                         ))}
                     </ul>
@@ -724,6 +839,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                         </button>
                                     ) : null}
                                 </div>
+                                <NbComments kind="lost" itemId={item.id} count={item.comments_count ?? 0} ctx={ctx} onChanged={load} />
                             </li>
                         ))}
                     </ul>
@@ -786,6 +902,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                         </button>
                                     </div>
                                 ) : null}
+                                <NbComments kind="event" itemId={item.id} count={item.comments_count ?? 0} ctx={ctx} onChanged={load} />
                             </li>
                         ))}
                     </ul>
@@ -869,6 +986,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                         </button>
                                     )}
                                 </div>
+                                <NbComments kind="care" itemId={item.id} count={item.comments_count ?? 0} ctx={ctx} onChanged={load} />
                             </li>
                         ))}
                     </ul>
