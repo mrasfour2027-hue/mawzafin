@@ -30,6 +30,7 @@
     --mw-purple: #8b5cf6;
     --mw-blue: #5b6ef5;
     --mw-shadow: 0 6px 18px rgba(28, 39, 64, 0.06);
+    --mw-nav-h: 66px;
 }
 
 html, body, #root { margin: 0; min-height: 100%; }
@@ -370,7 +371,7 @@ html[data-theme='dark'] .mw-msg-unsent { background: #3a201a; border-color: #6b3
 .mw-market-body { margin: 0 0 8px; font-size: 13px; line-height: 1.8; color: var(--mw-ink); white-space: pre-wrap; }
 
 /* nav */
-.mw-nav { display: flex; align-items: flex-end; justify-content: space-between; gap: 2px; background: #fff; border-top: 1px solid var(--mw-line); padding: 5px 5px 6px; margin-top: auto; position: fixed; inset-inline: 0; bottom: 0; max-width: 430px; margin-inline: auto; z-index: 30; box-shadow: 0 -6px 20px rgba(28, 39, 64, 0.06); }
+.mw-nav { display: flex; align-items: flex-end; justify-content: space-between; gap: 2px; background: #fff; border-top: 1px solid var(--mw-line); padding: 5px 5px calc(6px + env(safe-area-inset-bottom, 0px)); margin-top: auto; position: fixed; inset-inline: 0; bottom: 0; max-width: 430px; margin-inline: auto; z-index: 30; box-shadow: 0 -6px 20px rgba(28, 39, 64, 0.06); }
 .mw-nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; background: none; border: 0; font-size: 10.5px; color: #5b46e5; font-weight: 600; padding: 2px 0; }
 .mw-nav-item.is-active { color: #0f8f68; font-weight: 800; }
 .mw-nav-icon { display: grid; place-items: center; }
@@ -1648,3 +1649,59 @@ html[data-theme='dark'] .mw-pwa-done { color: #4fd1a5; }
 .mw-link-code p { margin: 0; font-size: 11.5px; line-height: 1.6; color: var(--mw-ink-2); text-align: center; }
 html[data-theme='dark'] .mw-link-code { background: #16233a; border-color: #2c4570; }
 html[data-theme='dark'] .mw-link-code b { color: #cfe0ff; }
+
+/* ---------- شاشات الشات: الأب يقفل على قد الشاشة ----------
+   الصفحة بتاخد المساحة الفاضلة بالظبط بين أي حاجة فوق (شريط التحديث/توست/تحذير حفظ)
+   وشريط التنقل تحت، فالكومبوزر يفضل ظاهر كامل فوق البار مهما كان ارتفاع اللي فوق أو السيف-أريا. */
+.mw-app.is-fullscreen {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: var(--mw-nav-h);
+}
+.mw-app.is-fullscreen .mw-page:not(.is-hidden) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+.mw-app.is-fullscreen .mw-page.is-hidden { display: none; }
+.mw-app.is-fullscreen .mw-fine-print { display: none; }
+.mw-app.is-fullscreen .mw-chat-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    padding: 4px 0 6px;
+    align-items: stretch;
+}
+.mw-app.is-fullscreen .mw-chat-wrap.mw-chat-wrap-paper {
+    flex-direction: column;
+    padding: 4px 0 6px;
+}
+.mw-app.is-fullscreen .mw-chat-wrap.mw-chat-wrap-paper > .mw-screen.mw-chat {
+    flex: 0 1 auto;
+    height: min(100%, 640px);
+    min-height: 0;
+    max-height: 100%;
+}
+.mw-app.is-fullscreen .mw-page > .mw-screen.mw-chat {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+}
+.mw-app.is-fullscreen .mw-page .mz-shell.mz-screen-fill {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    width: 100%;
+}
+@media (min-width: 700px) {
+    .mw-app.is-fullscreen {
+        height: calc(100vh - 48px);
+        height: calc(100dvh - 48px);
+        padding-bottom: 0;
+    }
+}

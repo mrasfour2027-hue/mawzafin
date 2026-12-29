@@ -186,6 +186,31 @@ export function App() {
         return () => window.clearTimeout(timer);
     }, [toast]);
 
+    // شريط التنقل بيتقاس ارتفاعه الحقيقي (بيختلف مع السيف-أريا وحجم الخط)،
+    // عشان شاشات الشات تاخد المساحة الفاضلة بالظبط وتفضل خانة الكتابة فوقه.
+    const navRef = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        const nav = navRef.current;
+        if (!nav) return;
+        const apply = () => {
+            const height = Math.round(nav.getBoundingClientRect().height);
+            if (height > 0) document.documentElement.style.setProperty('--mw-nav-h', `${height}px`);
+        };
+        apply();
+        let observer: ResizeObserver | null = null;
+        try {
+            observer = new ResizeObserver(apply);
+            observer.observe(nav);
+        } catch { /* webview قديم */ }
+        window.addEventListener('resize', apply);
+        const timer = window.setTimeout(apply, 300);
+        return () => {
+            if (observer) observer.disconnect();
+            window.removeEventListener('resize', apply);
+            window.clearTimeout(timer);
+        };
+    }, [state.profile.name]);
+
     // السكرول بيتصفّر بس لما الشاشة تزيد (شاشة جديدة)، مش لما نرجع لشاشة كانت مفتوحة
     const depth = stack.length;
     const lastDepth = useRef(depth);
@@ -491,6 +516,8 @@ export function App() {
     };
 
     const mainTab = screen === 'home' || screen === 'offers' || screen === 'market' || screen === 'add' || screen === 'account';
+    // شاشات الشات بتاخد طول الشاشة بالظبط عشان الكومبوزر يفضل فوق شريط التنقل
+    const fullScreen = screen === 'chat' || screen === 'personchat' || screen === 'dm' || screen === 'ask' || screen === 'inbox' || screen === 'allchats';
     const newCount = newComplaints(state);
 
     if (!state.profile.name) {
@@ -515,7 +542,7 @@ export function App() {
 
     return (
         <div className="mw-root" dir="rtl" lang="ar">
-            <div className="mw-app">
+            <div className={fullScreen ? 'mw-app is-fullscreen' : 'mw-app'}>
                 {appUpdate && !updateHidden ? (
                     <div className="mw-update-bar">
                         <span>
@@ -697,7 +724,7 @@ export function App() {
                     </div>
                 ))}
 
-                <nav className="mw-nav" aria-label="أقسام التطبيق">
+                <nav className="mw-nav" ref={navRef} aria-label="أقسام التطبيق">
                     {navItems.map((item) => {
                         const active = screen === item.id || (item.id === 'home' && screen === 'shop');
                         return (

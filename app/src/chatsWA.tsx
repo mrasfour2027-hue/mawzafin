@@ -63,11 +63,11 @@ const TONES: Record<WaTone, { bg: string; fg: string }> = {
 
 /** نفس صيغة البانر المتفق عليها في الموك أب. */
 export const PRIVACY: Record<WaKind, string> = {
-    area: 'إنت شايف الأسماء الحقيقية هنا. أي حد تاني في دردشة منطقتنا بيشوف «مجهول الهوية».',
-    shop: 'المحادثة بينك وبين المحل. صاحب المحل بيشوفك «جار» بس، ورقمك مش ظاهر.',
-    dm: 'محادثة خاصة بينك وبين الشخص ده. رقمك مش بيظهر لحد.',
-    support: 'الدعم بيوصل لصاحب التطبيق. مفيش أرقام بتتبعت في الشات ده.',
-    ride: 'شات المشوار بينك وبين السواق، وفيه الخريطة عشان تلاقوا بعض.',
+    area: 'إنت شايف الأسماء الحقيقية · الباقي بيشوف «مجهول الهوية»',
+    shop: 'بينك وبين المحل · رقمك مش ظاهر وصاحب المحل بيشوفك «جار»',
+    dm: 'محادثة خاصة بينك وبينه · رقمك مش بيظهر لحد',
+    support: 'الدعم بيوصل لصاحب التطبيق · مفيش أرقام بتتبعت',
+    ride: 'شات المشوار بينك وبين السواق · الخريطة عشان تلاقوا بعض',
 };
 
 const KIND_TONE: Record<WaKind, WaTone> = { area: 'green', shop: 'blue', dm: 'violet', support: 'coral', ride: 'green' };
@@ -260,6 +260,7 @@ export function WaThread({ name, status, kind, privacy, banner, note, messages, 
     empty?: string;
 }) {
     const tone = TONES[waTone(kind)];
+    const [privacyOpen, setPrivacyOpen] = useState(false);
     const boxRef = React.useRef<HTMLDivElement | null>(null);
     React.useEffect(() => {
         const jump = () => { const box = boxRef.current; if (box) box.scrollTop = box.scrollHeight; };
@@ -282,7 +283,16 @@ export function WaThread({ name, status, kind, privacy, banner, note, messages, 
                 {headAction}
             </div>
 
-            <p className="mz-privacy"><WaIcon name="shield" size={15} color="#5b6ef5" /> {privacy || PRIVACY[kind]}</p>
+            <button
+                type="button"
+                className={privacyOpen ? 'mz-privacy is-open' : 'mz-privacy'}
+                onClick={() => setPrivacyOpen((open) => !open)}
+                aria-expanded={privacyOpen}
+                title={privacy || PRIVACY[kind]}
+            >
+                <WaIcon name="shield" size={14} color="#5b6ef5" />
+                <span>{privacy || PRIVACY[kind]}</span>
+            </button>
             {banner ? <p className="mz-banner">{banner}</p> : null}
 
             <div className="mz-thread" ref={boxRef}>
