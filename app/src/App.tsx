@@ -3,6 +3,7 @@ import { Icon, type IconName } from './icons';
 import { area, reportStatus } from './data';
 import { allReviews, mergedShops, newComplaints, ratingOf, tryInnerBack, useAppState, type Ctx, type Notif, type Screen } from './store';
 import { HomeScreen } from './home';
+import { CasesScreen } from './cases';
 import { OffersScreen } from './offers';
 import { PricesScreen } from './prices';
 import { MarketScreen } from './market';
@@ -47,7 +48,7 @@ const navItems: { id: Screen; label: string; icon: IconName }[] = [
     { id: 'account', label: 'حسابي', icon: 'user' },
 ];
 
-const screens: Screen[] = ['home', 'offers', 'market', 'add', 'chat', 'account', 'shop', 'complaints', 'suggestions', 'requests', 'regdriver', 'regteacher', 'regbroker', 'regcraft', 'regs', 'myregs', 'driverasks', 'myasks', 'ideas', 'ownerasks', 'allchats', 'prices', 'person', 'personchat', 'dm', 'inbox'];
+const screens: Screen[] = ['home', 'offers', 'market', 'add', 'chat', 'account', 'shop', 'complaints', 'suggestions', 'requests', 'regdriver', 'regteacher', 'regbroker', 'regcraft', 'regs', 'myregs', 'driverasks', 'myasks', 'ideas', 'ownerasks', 'allchats', 'prices', 'person', 'personchat', 'dm', 'inbox', 'cases'];
 
 function startScreen(): { screen: Screen; shopId: string | null } {
     const candidates: string[] = [];
@@ -452,6 +453,7 @@ export function App() {
         const id = entry.shopId;
         switch (entry.screen) {
             case 'home': return <HomeScreen ctx={ctx} />;
+            case 'cases': return <CasesScreen ctx={ctx} initial={id} />;
             case 'offers': return <OffersScreen ctx={ctx} />;
             case 'market': return <MarketScreen ctx={ctx} />;
             case 'add': return <AddScreen ctx={ctx} />;

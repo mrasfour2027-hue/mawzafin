@@ -13,6 +13,7 @@ import { AdBanner } from './adBanner';
 import { PREVIEW_AD, PreviewAdBanner } from './previewAd';
 import { fetchDailyPrices, type PriceRow } from './supabaseLayer';
 import { RegisterStrip } from './registrations';
+import { NeighborsSection } from './cases';
 import { InstallPrompt } from './install';
 import { markSeen, newestAt } from './unread';
 import { MessageText } from './linkify';
@@ -357,6 +358,7 @@ export function HomeScreen({ ctx }: { ctx: Ctx }) {
             </button>
 
             <RegisterStrip ctx={ctx} />
+            <NeighborsSection ctx={ctx} />
 
             {panel === 'filters' ? (
                 <Panel title="منطقتنا والفلاتر" subtitle={`${area.name}، ${area.city}`} onClose={() => setPanel(null)}>

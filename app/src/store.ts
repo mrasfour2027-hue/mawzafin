@@ -94,7 +94,7 @@ export const initialState: AppState = {
 
 export type Screen = 'home' | 'offers' | 'add' | 'chat' | 'account' | 'shop' | 'complaints' | 'suggestions' | 'requests' | 'ask' | 'asks' | 'ownerasks' | 'allchats'
     | 'regdriver' | 'regteacher' | 'regbroker' | 'regcraft' | 'regs' | 'myregs' | 'driverasks' | 'myasks' | 'ideas' | 'market' | 'prices'
-    | 'person' | 'personchat' | 'dm' | 'inbox';
+    | 'person' | 'personchat' | 'dm' | 'inbox' | 'cases';
 
 export type Rating = { average: number; count: number; bars: number[] };
 
