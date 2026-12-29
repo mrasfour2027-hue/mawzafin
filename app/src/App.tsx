@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName } from './icons';
 import { area, reportStatus } from './data';
-import { allReviews, mergedShops, newComplaints, ratingOf, useAppState, type Ctx, type Notif, type Screen } from './store';
+import { allReviews, mergedShops, newComplaints, ratingOf, tryInnerBack, useAppState, type Ctx, type Notif, type Screen } from './store';
 import { HomeScreen } from './home';
 import { OffersScreen } from './offers';
 import { PricesScreen } from './prices';
@@ -162,6 +162,11 @@ export function App() {
 
     useEffect(() => {
         const onPop = () => {
+            // لو فيه محادثة مفتوحة جوّه الشاشة، الرجوع يقفلها الأول ويخلّي الشاشة زي ما هي
+            if (tryInnerBack()) {
+                try { window.history.pushState({ mawzafin: true }, ''); } catch { /* no history here */ }
+                return;
+            }
             popOne();
             setHeaderPanel(null);
             setOwnerOpen(false);
@@ -719,3 +724,4 @@ export function App() {
         </div>
     );
 }
+
