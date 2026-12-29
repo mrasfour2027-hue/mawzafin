@@ -24,6 +24,8 @@ export function AdBanner({ ad }: { ad: AdSlot }) {
     const words = useRef<HTMLSpanElement | null>(null);
     const [travel, setTravel] = useState(0);
     const [live, setLive] = useState(false);
+    // سطر المشاهدات بيتعرض بس لما يكون فيه إعلان فعلي، مش على البانر الفاضي
+    const active = hasActiveAd(ad);
 
     /**
      * How far the words can slide: the room left once they sit flush against one side, so the
@@ -62,7 +64,7 @@ export function AdBanner({ ad }: { ad: AdSlot }) {
                     <video src={ad.media} autoPlay muted loop playsInline preload="metadata" />
                     <AdTag />
                 </div>
-                <AdStatsLine kind="home" />
+                {active ? <AdStatsLine kind="home" /> : null}
             </>
         );
     }
@@ -74,7 +76,7 @@ export function AdBanner({ ad }: { ad: AdSlot }) {
                     <img src={ad.media} alt={ad.title} />
                     <AdTag />
                 </div>
-                <AdStatsLine kind="home" />
+                {active ? <AdStatsLine kind="home" /> : null}
             </>
         );
     }
@@ -103,9 +105,23 @@ export function AdBanner({ ad }: { ad: AdSlot }) {
                 </span>
             </div>
         </div>
-        <AdStatsLine kind="home" />
+        {active ? <AdStatsLine kind="home" /> : null}
         </>
     );
+}
+
+/**
+ * إعلان فعلي = فيه صورة/فيديو مرفوع، أو العنوان/السطر اتغيروا عن النص الافتراضي بتاع المكان الفاضي.
+ * لما الإعلان يكون فاضي (زي ما بييجي من السيرفر) مفيش سطر مشاهدات خالص.
+ */
+const AD_PLACEHOLDER_TITLE = 'ضع إعلانك هنا';
+const AD_PLACEHOLDER_SUBTITLE = 'مكانك فوق في الرئيسية، وكل الناس بتشوفه';
+function hasActiveAd(ad: AdSlot): boolean {
+    if (ad.media) return true;
+    const title = (ad.title || '').trim();
+    const subtitle = (ad.subtitle || '').trim();
+    return (title !== '' && title !== AD_PLACEHOLDER_TITLE)
+        || (subtitle !== '' && subtitle !== AD_PLACEHOLDER_SUBTITLE);
 }
 
 /**
