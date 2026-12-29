@@ -170,6 +170,20 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mawzafin.apk.
-          path: $uà®âœš[\ØZ[Ù\İÛX]Ş˜Yš[‹˜\ÂˆY‹[›ËYš[\ËY›İ[™ˆ\œ›Ü‚‚ˆH˜[YNˆX›\ÚÚ]Xˆ™[X\ÙBˆ[‚ˆÒÕÒÑSˆ	xëºéHÚ]X‹ÚÙ[ˆ_Bˆ[ˆˆÙ]Y][È\Y˜Z[ˆQÏH˜\ËIŞÈ[‹•‘T”ÒSÓˆ_H‚ˆYˆHÚ™[X\ÙHšY]È‰QÈˆK\™\È‰ÒUP—Ô‘TÔÒUÔ–Hˆ‹Ù]‹Û[‰ŒNÈ[‚ˆÚ™[X\ÙHÜ™X]H‰QÈˆK\™\È‰ÒUP—Ô‘TÔÒUÔ–HˆˆK]]H¶)öa6avb6.6`vb¶aˆ	ŞÈ[‹•‘T”ÒSÓˆ_HˆˆK[›İ\È¶*¶-ö*6b¶`ˆ6)öa6avb6.6`vb¶aˆ
-TÊH8 %6a¶,ö+¶*H	ŞÈ[‹•‘T”ÒSÓˆ_H8 %6b¶-6)öb6,H6.va6bH6)öa6avb6`¶.H6)öa6+6+öb¶+ÈÎ‹ËÛ\˜\Ù›İ\ŒŒËZYK™Ú]X‹š[ËÛX]Ş˜Yš[‹È‚ˆšBˆÚ™[X\ÙH\ØY‰QÈˆ‰•S“‘T—ÕSTØ\ØZ[Ù\İÛX]Ş˜Yš[‹˜\ÈˆK\™\È‰ÒUP—Ô‘TÔÒUÔ–HˆKXÛØ˜™\‚ˆÚ™[X\ÙHšY]È‰QÈˆK\™\È‰ÒUP—Ô‘TÔÒUÔ–HˆKZœÛÛˆ\›\ÜÙ]Â
+          name: mawzafin.apk
+          path: ${{ runner.temp }}/apkbuild/dist/mawzafin.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="apk-${{ env.VERSION }}"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Ø§Ù„Ù…ÙˆØ¸ÙÙŠÙ† ${{ env.VERSION }}" \
+              --notes "ØªØ·Ø¨ÙŠÙ‚ Ø§Ù„Ù…ÙˆØ¸ÙÙŠÙ† (APK) â€” Ù†Ø³Ø®Ø© ${{ env.VERSION }} â€” ÙŠØ´Ø§ÙˆØ± Ø¹Ù„Ù‰ Ø§Ù„Ù…ÙˆÙ‚Ø¹ Ø§Ù„Ø¬Ø¯ÙŠØ¯ https://mrasfour2027-hue.github.io/mawzafin/"
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/apkbuild/dist/mawzafin.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets
