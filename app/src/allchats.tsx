@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { registerInnerBack, type Ctx } from './store';
-import { fetchOwnerThreads, fetchOwnerThread, deleteOwnerMessage, replyOwnerSupport, replyOwnerSupportPhoto, type OwnerChatRow, type OwnerChatMsg } from './supabaseLayer';
+import { fetchOwnerThreads, fetchOwnerThread, deleteOwnerMessage, replyOwnerSupport, replyOwnerSupportPhoto, sendDmMessage, type OwnerChatRow, type OwnerChatMsg } from './supabaseLayer';
 import { useOnce } from './once';
 import { PhotoViewer } from './photoUI';
 import { WaList, WaThread, WaComposer, PRIVACY, waInitial, waTone, type WaKind, type WaMsg, type WaRow } from './chatsWA';
@@ -9,8 +9,8 @@ const KIND_LABEL: Record<string, string> = {
     shop: 'محل', dm: 'خاص', ride: 'مشوار', reg: 'طلب', support: 'الدعم', ask: 'طلب مشوار',
 };
 
-/** خيوط «الدعم» هي الشات الوحيد اللي بيكتب فيه صاحب التطبيق بنفسه؛ الباقي قراءة بس. */
-const writable = (kind: string) => kind === 'support';
+/** خيوط «الدعم» و«الخاص» هي اللي بيكتب فيها صاحب التطبيق بنفسه؛ الباقي قراءة بس. */
+const writable = (kind: string) => kind === 'support' || kind === 'dm';
 
 /** نوع الخيط في الشكل الجديد: ask/reg بيروحوا لـ«الدعم»، وأي حاجة غريبة تبقى «خاص». */
 const waKindOf = (kind: string): WaKind => {
@@ -19,11 +19,12 @@ const waKindOf = (kind: string): WaKind => {
     return 'dm';
 };
 
-const OWNER_PRIVACY = 'إنت شايف الأسماء الحقيقية · الباقي بيشوف «مجهول الهوية»';
+const OWNER_PRIVACY = 'إنت شايف الأسماء الحقيقية هنا. أي حد تاني في التطبيق بيشوف «مجهول الهوية».';
 
 /**
  * صاحب التطبيق وحده: كل محادثة بين أي طرفين في التطبيق — المحلات، الخاص، المشاوير،
- * الطلبات والدعم — الأحدث الأول. بيفتحها read-only ويقدر يمسح أي رسالة.
+ * الطلبات والدعم — الأحدث الأول. يفتحها ويقدر يمسح أي رسالة،
+ * وبيرد بنفسه في «الدعم» وفي «الخاص».
  */
 export function AllChatsScreen({ ctx }: { ctx: Ctx }) {
     const [rows, setRows] = useState<OwnerChatRow[] | null>(null);
@@ -84,7 +85,9 @@ export function AllChatsScreen({ ctx }: { ctx: Ctx }) {
         const text = draft.trim();
         if (!text || busy || !open || !writable(open.kind)) return;
         setBusy(true);
-        const ok = await replyOwnerSupport(open.id, text);
+        const ok = open.kind === 'dm'
+            ? await sendDmMessage(open.id, text)
+            : await replyOwnerSupport(open.id, text);
         setBusy(false);
         if (!ok) { ctx.toast('الرد مااتبعتش، جرّب تاني'); return; }
         setDraft('');
@@ -145,7 +148,7 @@ export function AllChatsScreen({ ctx }: { ctx: Ctx }) {
                             disabled={!draft.trim()}
                             busy={busy}
                             placeholder="اكتب ردك…"
-                            onPhoto={(file) => { void sendPhoto(file); }}
+                            onPhoto={open.kind === 'support' ? (file) => { void sendPhoto(file); } : undefined}
                             photoLabel="ابعت صورة في الدعم"
                         />
                     ) : undefined}
@@ -188,7 +191,7 @@ export function AllChatsScreen({ ctx }: { ctx: Ctx }) {
             )}
             note={failed
                 ? 'مش قادرين نجيب المحادثات دلوقتي. جرّب تاني.'
-                : 'كل الكلام بين أي طرفين في التطبيق: المحلات، الخاص، المشاوير، الطلبات والدعم. الشاشة دي ليك لوحدك — وخيوط «الدعم» هي اللي تقدر ترد فيها.'}
+                : 'كل الكلام بين أي طرفين في التطبيق: المحلات، الخاص، المشاوير، الطلبات والدعم. الشاشة دي ليك لوحدك — وتقدر ترد في خيوط «الدعم» و«خاص».'}
             empty={rows && rows.length === 0 && !failed ? 'لسه مفيش أي محادثة بين طرفين.' : undefined}
             loading={rows === null}
         />
