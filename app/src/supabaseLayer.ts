@@ -1572,6 +1572,20 @@ export async function uploadMarketPhoto(file: File): Promise<string> {
     return path;
 }
 
+/** صورة خدمات الجيران: بنصغّرها على الموبايل الأول، وبعدين بترفع. بترجع مسارها في الخزنة. */
+export async function uploadNeighborPhoto(file: File): Promise<string> {
+    const shot = await compressPhoto(file, 1000, 260 * 1024, 0.72);
+    const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const path = `neighbors/${stamp}.jpg`;
+    await putObject(path, shot.blob);
+    return path;
+}
+
+/** رابط صورة من مسارها في الخزنة. */
+export function neighborPhotoUrl(key: string | null | undefined): string {
+    return key ? `${STORAGE_PUBLIC}${key}` : '';
+}
+
 /** كل الإعلانات الشغالة، مع بحث ومنطقة وقسم. الرقم بيرجع لصاحب التطبيق بس. */
 export async function fetchMarketAds(search: string, area: string, category: string): Promise<MarketAd[] | null> {
     try {

@@ -2,31 +2,31 @@ import React, { useEffect, useState } from 'react';
 import { Icon, type IconName } from './icons';
 import { Stars } from './ui';
 import { newId, type Ctx } from './store';
-import { deviceToken, timeAgo } from './supabaseLayer';
+import { deviceToken, timeAgo, uploadNeighborPhoto, neighborPhotoUrl } from './supabaseLayer';
 import { SUPABASE_KEY, SUPABASE_SCHEMA, SUPABASE_URL } from './supabaseConfig';
 import { openLink } from './contact';
 import './cases.css';
 
 /* ───────────── الأنواع والربط مع السيرفر ───────────── */
 
-export type NbAlert = { id: string; kind: string; note: string; resolved: boolean; created_at: string; mine: boolean; name: string };
+export type NbAlert = { id: string; kind: string; note: string; resolved: boolean; photo?: string | null; created_at: string; mine: boolean; name: string };
 export type NbGroup = {
     id: string; shop: string; items: string; people: number; amount: number | null; note: string;
-    status: string; created_at: string; mine: boolean; name: string;
+    photo?: string | null; status: string; created_at: string; mine: boolean; name: string;
     join_count: number; joined: boolean; joiners: string[];
 };
 export type NbTrip = {
     id: string; from: string; to: string; when: string; seats: number; note: string; contact: string;
-    status: string; created_at: string; mine: boolean; name: string;
+    photo?: string | null; status: string; created_at: string; mine: boolean; name: string;
     join_count: number; joined: boolean; joiners: string[];
 };
-export type NbOffer = { id: string; craft: string; title: string; price: string; note: string; phone: string; created_at: string; mine: boolean; name: string };
-export type NbQueueItem = { id: string; craftsman: string; craft: string; price: string; note: string; position: number; created_at: string; mine: boolean; name: string };
-export type NbJob = { id: string; title: string; employer: string; details: string; pay: string; phone: string; created_at: string; mine: boolean; name: string };
-export type NbLost = { id: string; lost_kind: string; title: string; details: string; place: string; contact: string; status: string; created_at: string; mine: boolean; name: string };
-export type NbEvent = { id: string; event_kind: string; title: string; place: string; when: string; note: string; created_at: string; mine: boolean; name: string };
+export type NbOffer = { id: string; craft: string; title: string; price: string; note: string; phone: string; photo?: string | null; created_at: string; mine: boolean; name: string };
+export type NbQueueItem = { id: string; craftsman: string; craft: string; price: string; note: string; position: number; photo?: string | null; created_at: string; mine: boolean; name: string };
+export type NbJob = { id: string; title: string; employer: string; details: string; pay: string; phone: string; photo?: string | null; created_at: string; mine: boolean; name: string };
+export type NbLost = { id: string; lost_kind: string; title: string; details: string; place: string; contact: string; status: string; photo?: string | null; created_at: string; mine: boolean; name: string };
+export type NbEvent = { id: string; event_kind: string; title: string; place: string; when: string; note: string; photo?: string | null; created_at: string; mine: boolean; name: string };
 export type NbCare = {
-    id: string; elder: string; address: string; request: string; contact: string; status: string;
+    id: string; elder: string; address: string; request: string; contact: string; photo?: string | null; status: string;
     created_at: string; mine: boolean; name: string; helped: boolean; helps: { name: string; done: boolean }[];
 };
 export type NbList = {
@@ -141,13 +141,25 @@ function NbForm({ title, fields, extra, submitLabel, onSubmit, onClose }: {
 }) {
     const [values, setValues] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
+    const [photo, setPhoto] = useState('');
+    const [photoBusy, setPhotoBusy] = useState(false);
+    const [photoError, setPhotoError] = useState('');
     const set = (key: string, value: string) => setValues((old) => ({ ...old, [key]: value }));
+    const pickPhoto = (file: File | null | undefined) => {
+        if (!file || photoBusy) return;
+        setPhotoBusy(true);
+        setPhotoError('');
+        uploadNeighborPhoto(file)
+            .then((path) => setPhoto(path))
+            .catch(() => setPhotoError('الصورة ما اترفعتش، جرّب تاني'))
+            .finally(() => setPhotoBusy(false));
+    };
     const submit = () => {
-        if (busy) return;
+        if (busy || photoBusy) return;
         setBusy(true);
         let work: Promise<void>;
         try {
-            work = onSubmit(values);
+            work = onSubmit({ ...values, photo });
         } catch {
             setBusy(false);
             return;
@@ -161,6 +173,24 @@ function NbForm({ title, fields, extra, submitLabel, onSubmit, onClose }: {
                 <button type="button" className="mw-icon-btn" onClick={onClose} aria-label="إلغاء"><Icon name="close" size={18} /></button>
             </header>
             {extra}
+            <div className="nb-photo-pick">
+                {photo ? (
+                    <div className="nb-photo-prev-wrap">
+                        <img className="nb-photo-prev" src={neighborPhotoUrl(photo)} alt="الصورة المرفقة" />
+                        <button type="button" className="nb-photo-remove" aria-label="شيل الصورة" onClick={() => setPhoto('')}>
+                            <Icon name="close" size={14} />
+                        </button>
+                    </div>
+                ) : (
+                    <label className={photoBusy ? 'nb-photo-add is-busy' : 'nb-photo-add'}>
+                        <input type="file" accept="image/*" disabled={photoBusy}
+                            onChange={(event) => { pickPhoto(event.target.files?.[0]); event.currentTarget.value = ''; }} />
+                        <Icon name="image" size={16} />
+                        <span>{photoBusy ? 'بيرفع الصورة…' : 'إرفاق صورة (اختياري)'}</span>
+                    </label>
+                )}
+                {photoError ? <p className="nb-photo-err">{photoError}</p> : null}
+            </div>
             {fields.map((field) => (
                 <label key={field.key} className="mw-field">
                     <span className="mw-field-label">{field.label}</span>
@@ -177,6 +207,25 @@ function NbForm({ title, fields, extra, submitLabel, onSubmit, onClose }: {
                 {busy ? 'بيتحفظ…' : submitLabel}
             </button>
         </div>
+    );
+}
+
+function NbPhoto({ photo }: { photo?: string | null }) {
+    const [open, setOpen] = useState(false);
+    if (!photo) return null;
+    const url = neighborPhotoUrl(photo);
+    return (
+        <>
+            <button type="button" className="nb-photo-btn" aria-label="تكبير الصورة" onClick={() => setOpen(true)}>
+                <img className="nb-photo" src={url} alt="" loading="lazy" />
+            </button>
+            {open ? (
+                <div className="nb-photo-view" role="dialog" aria-label="الصورة" onClick={() => setOpen(false)}>
+                    <img src={url} alt="" />
+                    <span className="nb-photo-view-close"><Icon name="close" size={22} /></span>
+                </div>
+            ) : null}
+        </>
     );
 }
 
@@ -280,7 +329,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                             </div>
                         )}
                         fields={[{ key: 'note', label: 'إيه اللي حاصل؟', placeholder: 'مثال: الكهرباء قطعت من ساعة', multiline: true }]}
-                        onSubmit={(values) => post('alert', { kind: alertKind, note: values.note ?? '' }, 'nba')} />
+                        onSubmit={(values) => post('alert', { kind: alertKind, note: values.note ?? '', photo: values.photo ?? '' }, 'nba')} />
                 ) : (
                     <button type="button" className="mw-btn mw-btn-primary is-full" onClick={() => setForm('alerts')}>
                         <Icon name="warning" size={17} /><span>بلّغ عن حاجة في المنطقة</span>
@@ -294,6 +343,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                     <span className="nb-tag is-alert">{alertKindLabel(item.kind)}</span>
                                     <span className="nb-meta">{item.name} · {timeAgo(item.created_at)}</span>
                                 </div>
+                                <NbPhoto photo={item.photo} />
                                 {item.note ? <p className="nb-card-text">{item.note}</p> : null}
                                 {item.mine ? (
                                     <div className="nb-card-actions">
@@ -328,7 +378,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                             if (!(values.shop ?? '').trim()) { ctx.toast('اكتب اسم المحل'); throw new Error('shop'); }
                             return post('group', {
                                 shop: values.shop, items: values.items ?? '', people: values.people ?? '',
-                                amount: values.amount ?? '', note: values.note ?? '',
+                                amount: values.amount ?? '', note: values.note ?? '', photo: values.photo ?? '',
                             }, 'nbg');
                         }} />
                 ) : (
@@ -344,6 +394,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                     <b className="nb-card-title">{item.shop}</b>
                                     <span className="nb-meta">{timeAgo(item.created_at)}</span>
                                 </div>
+                                <NbPhoto photo={item.photo} />
                                 {item.items ? <p className="nb-card-text">{item.items}</p> : null}
                                 <p className="nb-progress">
                                     <span>الهدف: {item.people} نفر</span>
@@ -399,7 +450,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                             if (!(values.from ?? '').trim() || !(values.to ?? '').trim()) { ctx.toast('اكتب من فين لفين'); throw new Error('route'); }
                             return post('trip', {
                                 from: values.from, to: values.to, when: values.when ?? '', seats: values.seats ?? '',
-                                note: values.note ?? '', contact: values.contact ?? '',
+                                note: values.note ?? '', contact: values.contact ?? '', photo: values.photo ?? '',
                             }, 'nbt');
                         }} />
                 ) : (
@@ -415,6 +466,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                     <b className="nb-card-title">{item.from} ← {item.to}</b>
                                     <span className="nb-meta">{timeAgo(item.created_at)}</span>
                                 </div>
+                                <NbPhoto photo={item.photo} />
                                 <p className="nb-progress">
                                     {item.when ? <span>الميعاد: {item.when}</span> : null}
                                     <span>أماكن: {item.seats}</span>
@@ -469,7 +521,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                             if (!(values.craft ?? '').trim()) { ctx.toast('اكتب الصنعة'); throw new Error('craft'); }
                             return post('offer', {
                                 craft: values.craft, title: values.title ?? '', price: values.price ?? '',
-                                note: values.note ?? '', phone: values.phone ?? '',
+                                note: values.note ?? '', phone: values.phone ?? '', photo: values.photo ?? '',
                             }, 'nbo');
                         }} />
                 ) : (
@@ -485,6 +537,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                     <span className="nb-tag">{item.craft}</span>
                                     <span className="nb-meta">{timeAgo(item.created_at)}</span>
                                 </div>
+                                <NbPhoto photo={item.photo} />
                                 {item.title ? <b className="nb-card-title">{item.title}</b> : null}
                                 {item.price ? <p className="nb-price">{item.price}</p> : null}
                                 {item.note ? <p className="nb-note">{item.note}</p> : null}
@@ -521,7 +574,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                         onSubmit={(values) => {
                             if (!(values.craftsman ?? '').trim()) { ctx.toast('اكتب اسم الصنايعي'); throw new Error('craftsman'); }
                             return post('queue', {
-                                craftsman: values.craftsman, craft: values.craft ?? '', price: values.price ?? '', note: values.note ?? '',
+                                craftsman: values.craftsman, craft: values.craft ?? '', price: values.price ?? '', note: values.note ?? '', photo: values.photo ?? '',
                             }, 'nbq');
                         }} />
                 ) : (
@@ -538,6 +591,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                     <b className="nb-card-title">{item.craftsman}{item.craft ? ` · ${item.craft}` : ''}</b>
                                     <span className="nb-meta">{timeAgo(item.created_at)}</span>
                                 </div>
+                                <NbPhoto photo={item.photo} />
                                 {item.price ? <p className="nb-price">تكلفة النوبة: {item.price}</p> : null}
                                 {item.note ? <p className="nb-note">{item.note}</p> : null}
                                 <p className="nb-meta">{item.name}</p>
@@ -578,7 +632,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                             if (!(values.title ?? '').trim()) { ctx.toast('اكتب الشغل المطلوب'); throw new Error('title'); }
                             return post('job', {
                                 title: values.title, employer: values.employer ?? '', pay: values.pay ?? '',
-                                details: values.details ?? '', phone: values.phone ?? '',
+                                details: values.details ?? '', phone: values.phone ?? '', photo: values.photo ?? '',
                             }, 'nbj');
                         }} />
                 ) : (
@@ -594,6 +648,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                     <b className="nb-card-title">{item.title}</b>
                                     <span className="nb-meta">{timeAgo(item.created_at)}</span>
                                 </div>
+                                <NbPhoto photo={item.photo} />
                                 {item.employer ? <p className="nb-note">{item.employer}</p> : null}
                                 {item.pay ? <p className="nb-price">{item.pay}</p> : null}
                                 {item.details ? <p className="nb-card-text">{item.details}</p> : null}
@@ -637,7 +692,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                             if (!(values.title ?? '').trim()) { ctx.toast('اكتب الحاجة اللي ضاعت أو اللي لقيتها'); throw new Error('title'); }
                             return post('lost', {
                                 lost_kind: lostKind, title: values.title, details: values.details ?? '',
-                                place: values.place ?? '', contact: values.contact ?? '',
+                                place: values.place ?? '', contact: values.contact ?? '', photo: values.photo ?? '',
                             }, 'nbl');
                         }} />
                 ) : (
@@ -656,6 +711,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                     <b className="nb-card-title">{item.title}</b>
                                     <span className="nb-meta">{timeAgo(item.created_at)}</span>
                                 </div>
+                                <NbPhoto photo={item.photo} />
                                 {item.details ? <p className="nb-card-text">{item.details}</p> : null}
                                 {item.place ? <p className="nb-note">المكان: {item.place}</p> : null}
                                 <p className="nb-meta">{item.name}</p>
@@ -700,7 +756,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                             if (!(values.title ?? '').trim()) { ctx.toast('اكتب المناسبة'); throw new Error('title'); }
                             return post('event', {
                                 event_kind: eventKind, title: values.title, place: values.place ?? '',
-                                when: values.when ?? '', note: values.note ?? '',
+                                when: values.when ?? '', note: values.note ?? '', photo: values.photo ?? '',
                             }, 'nbe');
                         }} />
                 ) : (
@@ -717,6 +773,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                     <b className="nb-card-title">{item.title}</b>
                                     <span className="nb-meta">{timeAgo(item.created_at)}</span>
                                 </div>
+                                <NbPhoto photo={item.photo} />
                                 {item.place ? <p className="nb-note">المكان: {item.place}</p> : null}
                                 {item.when ? <p className="nb-note">الميعاد: {item.when}</p> : null}
                                 {item.note ? <p className="nb-card-text">{item.note}</p> : null}
@@ -753,7 +810,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                             if (!(values.elder ?? '').trim()) { ctx.toast('اكتب اسم الكبير'); throw new Error('elder'); }
                             return post('care', {
                                 elder: values.elder, address: values.address ?? '', request: values.request ?? '',
-                                contact: values.contact ?? '',
+                                contact: values.contact ?? '', photo: values.photo ?? '',
                             }, 'nbc');
                         }} />
                 ) : (
@@ -769,6 +826,7 @@ export function CasesScreen({ ctx, initial }: { ctx: Ctx; initial?: string | nul
                                     <b className="nb-card-title">{item.elder}</b>
                                     <span className="nb-meta">{timeAgo(item.created_at)}</span>
                                 </div>
+                                <NbPhoto photo={item.photo} />
                                 {item.address ? <p className="nb-note">العنوان: {item.address}</p> : null}
                                 {item.request ? <p className="nb-card-text">{item.request}</p> : null}
                                 <p className="nb-meta">الطالب: {item.name}</p>
