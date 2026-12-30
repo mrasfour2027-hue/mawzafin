@@ -1,9 +1,10 @@
-name: Wire v84 support in inbox
+name: Wire v84 area filtering for neighbor services
 
 on:
   push:
     paths:
       - scripts/v84_wire.py
+      - .github/workflows/wire-v84.yml
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,7 @@ jobs:
         with:
           ref: main
 
-      - name: Patch inbox support row
+      - name: Patch neighbor services to pass viewArea
         run: python3 scripts/v84_wire.py
 
       - name: Commit and push to main
@@ -30,7 +31,7 @@ jobs:
             exit 0
           fi
           git add -A
-          git commit -m "feat(v84): support thread shows in Inbox with last message and unread"
+          git commit -m "feat(v84): neighbor services read area-filtered by owner viewArea"
           git pull --rebase origin main
           git push origin HEAD:main
 
