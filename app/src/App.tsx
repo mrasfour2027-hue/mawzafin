@@ -405,7 +405,8 @@ export function App() {
                     myAsks = box.mine.reduce((sum, row) => sum + (row.unread || 0), 0);
                 } catch { /* المحلات لوحدها مش هتوقف العدّاد */ }
                 setInboxUnread(data.dms.reduce((sum, row) => sum + (row.unread || 0), 0)
-                    + data.shops.reduce((sum, row) => sum + (row.unread || 0), 0) + myAsks);
+                    + data.shops.reduce((sum, row) => sum + (row.unread || 0), 0) + myAsks
+                    + ((data.support && data.support.unread) || 0));
                 // خيوط محلاته هو بس اللي بترجع من السيرفر، فالعدّاد ده بيخص محله ومش بيخلط محل تاني
                 const shopCount = data.shops.reduce((sum, row) => sum + (row.unread || 0), 0);
                 const firstShop = data.shops.find((row) => (row.unread || 0) > 0) ?? null;
@@ -647,7 +648,7 @@ export function App() {
                             onClick={() => go('ideas')}>
                             <Icon name="bulb" size={19} />
                         </button>
-                        <button type="button" className="mw-icon-btn mw-inbox-btn" aria-label={`رسايلي${inboxUnread ? `، ${inboxUnread} رسالة خاصة جديدة` : ''}`}
+                        <button type="button" className="mw-icon-btn mw-inbox-btn" aria-label={`رسايلي${inboxUnread ? `، ${inboxUnread} رسالة جديدة` : ''}`}
                             onClick={() => go('inbox')}>
                             <Icon name="mail" size={20} />
                             {inboxUnread > 0 ? <span className="mw-badge">{inboxUnread > 9 ? '9+' : inboxUnread}</span> : null}

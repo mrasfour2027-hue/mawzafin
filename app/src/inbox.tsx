@@ -13,6 +13,8 @@ import { readSeen } from './unread';
 export function InboxScreen({ ctx }: { ctx: Ctx }) {
     const [room, setRoom] = useState<InboxRow | null>(null);
     const [dms, setDms] = useState<InboxRow[] | null>(null);
+    // خيط الدعم: بيظهر في «رسايلي» عشان مايختفيش بعد ما الشخص يفتحه
+    const [support, setSupport] = useState<InboxRow | null>(null);
     // خيوط محلاته هو: صاحب المحل يشوفها هنا، وغيره مبيشوفهاش خالص
     const [shops, setShops] = useState<InboxRow[]>([]);
     // خيوط المحلات اللي أنا سألت فيها: العميل يشوف هنا لما المحل يرد عليه،
@@ -29,6 +31,7 @@ export function InboxScreen({ ctx }: { ctx: Ctx }) {
                 setAsks(box.mine.map((row) => ({ id: row.id, shopName: row.shopName, last: row.last, when: row.when, unread: row.unread })));
             } catch { /* المحلات لوحدها مش هتوقف الصندوق */ }
             setRoom(data.room);
+            setSupport(data.support);
             setDms(data.dms);
             setShops(data.shops);
             setFailed(false);
@@ -58,6 +61,15 @@ export function InboxScreen({ ctx }: { ctx: Ctx }) {
             id: 'area', kind: 'area', name: 'دردشة منطقتنا', tag: 'عام', status: 'دردشة المنطقة',
             unread: roomFresh ? (room.unread || 0) : 0, time: waTime(room.last_at),
             snippet: room.last || 'لسه مفيش رسالة', tone: waTone('area'), group: true, privacy: PRIVACY.area, counted: false,
+        });
+    }
+    // «الدعم»: خيط الشخص مع إدارة التطبيق — صف ثابت في «رسايلي» بآخر رسالة وعدّاد غير المقروء
+    if (support) {
+        rows.push({
+            id: 'support', kind: 'support', name: 'الدعم', tag: 'إدارة التطبيق', status: 'شات الدعم',
+            unread: support.unread || 0, time: waTime(support.last_at),
+            snippet: support.last || 'ابعت رسالة لإدارة التطبيق', tone: waTone('support'),
+            initial: 'د', privacy: PRIVACY.support,
         });
     }
     (dms ?? []).forEach((row) => {
@@ -90,6 +102,7 @@ export function InboxScreen({ ctx }: { ctx: Ctx }) {
 
     const open = (row: WaRow) => {
         if (row.kind === 'area') { ctx.go('chat'); return; }
+        if (row.kind === 'support') { ctx.go('support'); return; }
         if (row.id.startsWith('ask:')) { ctx.go('ask', row.id.slice(4)); return; }
         const id = row.id.replace(/^(dm|shop):/, '');
         if (!id) return;
@@ -110,7 +123,7 @@ export function InboxScreen({ ctx }: { ctx: Ctx }) {
                 </button>
             )}
             note={failed ? 'مش قادرين نجيب الرسايل دلوقتي. دوس تحديث وجرّب تاني.' : undefined}
-            empty={dms !== null && rows.length <= 1 ? 'لسه مفيش رسايل. اسأل أي محل من صفحته وهتلاقي رده هنا.' : undefined}
+            empty={dms !== null && (dms ?? []).length === 0 && shops.length === 0 && asks.length === 0 ? 'لسه مفيش رسايل. اسأل أي محل من صفحته وهتلاقي رده هنا.' : undefined}
             loading={loading && rows.length === 0}
         />
     );

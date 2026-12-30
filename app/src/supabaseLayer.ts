@@ -2540,7 +2540,7 @@ export async function fetchDmList(): Promise<DmSummary[] | null> {
  * السيرفر بيرجّع الاسم لصاحب التطبيق وحده، وغيره «مجهول الهوية».
  */
 export type InboxRow = {
-    kind: 'public' | 'dm' | 'shop';
+    kind: 'public' | 'dm' | 'shop' | 'support';
     id: string | null;
     peer: string | null;
     last: string | null;
@@ -2549,7 +2549,7 @@ export type InboxRow = {
     seen?: boolean | null;
 };
 
-export type Inbox = { room: InboxRow | null; dms: InboxRow[]; shops: InboxRow[] };
+export type Inbox = { room: InboxRow | null; support: InboxRow | null; dms: InboxRow[]; shops: InboxRow[] };
 
 export async function fetchInbox(): Promise<Inbox> {
     const response = await req('rpc/inbox_list', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
@@ -2560,6 +2560,7 @@ export async function fetchInbox(): Promise<Inbox> {
     // dm_list بيرجّع الخيوط من غير «kind»، والصندوق بيفرّق بالحقل ده
     return {
         room: data && data.room ? data.room : null,
+        support: data && data.support ? { ...data.support, kind: 'support' as const } : null,
         dms: dms.map((row) => ({ ...row, kind: 'dm' as const })),
         shops: shops.map((row) => ({ ...row, kind: 'shop' as const })),
     };
