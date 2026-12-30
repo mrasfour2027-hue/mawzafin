@@ -19,7 +19,7 @@ import { tap } from './supabaseLayer';
  */
 export function AdBanner({ ad }: { ad: AdSlot }) {
     const box = useRef<HTMLDivElement | null>(null);
-    useAdViewOn(box as unknown as React.RefObject<HTMLElement | null>, 'home');
+    useAdViewOn(box as unknown as React.RefObject<HTMLElement | null>, 'home', ad.adId);
     const track = useRef<HTMLSpanElement | null>(null);
     const words = useRef<HTMLSpanElement | null>(null);
     const [travel, setTravel] = useState(0);
@@ -64,7 +64,7 @@ export function AdBanner({ ad }: { ad: AdSlot }) {
                     <video src={ad.media} autoPlay muted loop playsInline preload="metadata" />
                     <AdTag />
                 </div>
-                {active ? <AdStatsLine kind="home" /> : null}
+                {active ? <AdStatsLine kind="home" adId={ad.adId} /> : null}
             </>
         );
     }
@@ -76,7 +76,7 @@ export function AdBanner({ ad }: { ad: AdSlot }) {
                     <img src={ad.media} alt={ad.title} />
                     <AdTag />
                 </div>
-                {active ? <AdStatsLine kind="home" /> : null}
+                {active ? <AdStatsLine kind="home" adId={ad.adId} /> : null}
             </>
         );
     }
@@ -105,7 +105,7 @@ export function AdBanner({ ad }: { ad: AdSlot }) {
                 </span>
             </div>
         </div>
-        {active ? <AdStatsLine kind="home" /> : null}
+        {active ? <AdStatsLine kind="home" adId={ad.adId} /> : null}
         </>
     );
 }

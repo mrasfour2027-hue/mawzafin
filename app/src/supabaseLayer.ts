@@ -2303,17 +2303,18 @@ export async function clearMyPhoto(): Promise<void> {
 
 // ---------- إعلان الرئيسية: the banner only the owner can fill ----------
 /** A picture or a short silent video the owner uploads, shown at the top of the home screen. */
-export type AdSlot = { title: string; subtitle: string; mediaKind: 'image' | 'video' | null; media: string | null };
+export type AdSlot = { title: string; subtitle: string; mediaKind: 'image' | 'video' | null; media: string | null; adId: string | null };
 
 export const AD_VIDEO_MAX_BYTES = 8 * 1024 * 1024;
 const AD_IMAGE_BYTES = 320 * 1024;
 
-function readAd(data: { title?: string; subtitle?: string; media?: string | null; media_kind?: string | null }): AdSlot {
+function readAd(data: { title?: string; subtitle?: string; media?: string | null; media_kind?: string | null; ad_id?: string | null }): AdSlot {
     return {
         title: (data.title || '').trim() || 'ضع إعلانك هنا',
         subtitle: (data.subtitle || '').trim(),
         mediaKind: data.media_kind === 'video' ? 'video' : data.media_kind === 'image' ? 'image' : null,
         media: data.media || null,
+        adId: typeof data.ad_id === 'string' && data.ad_id.trim() ? data.ad_id.trim() : null,
     };
 }
 
@@ -2321,13 +2322,13 @@ function readAd(data: { title?: string; subtitle?: string; media?: string | null
 export async function fetchAd(): Promise<AdSlot | null> {
     const response = await req('rpc/ad_read', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea || null }) });
     if (!response.ok) throw new Error(`ad -> ${response.status}`);
-    const data = await response.json() as { title?: string; subtitle?: string; media?: string | null; media_kind?: string | null } | null;
+    const data = await response.json() as { title?: string; subtitle?: string; media?: string | null; media_kind?: string | null; ad_id?: string | null } | null;
     if (!data) return null;
     return readAd(data);
 }
 
 // ---------- عدّاد مشاهدات الإعلان: صاحب التطبيق بس اللي بيشوفه ----------
-export type AdStats = { people: number; views: number; todayPeople: number; todayViews: number; homeViews: number; offersViews: number };
+export type AdStats = { people: number; views: number; todayPeople: number; todayViews: number; homeViews: number; offersViews: number; adId: string | null };
 
 /**
  * One real view: the server keeps one row per person per day per ad, and never counts the owner.
@@ -2346,12 +2347,13 @@ export async function fetchAdStats(): Promise<AdStats | null> {
     try {
         const response = await req('rpc/ad_stats', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea || null }) });
         if (!response.ok) return null;
-        const data = await response.json() as { people?: number; views?: number; today_people?: number; today_views?: number; home_views?: number; offers_views?: number } | null;
+        const data = await response.json() as { people?: number; views?: number; today_people?: number; today_views?: number; home_views?: number; offers_views?: number; ad_id?: string | null } | null;
         if (!data || typeof data.views !== 'number') return null;
         return {
             people: Number(data.people) || 0, views: Number(data.views) || 0,
             todayPeople: Number(data.today_people) || 0, todayViews: Number(data.today_views) || 0,
             homeViews: Number(data.home_views) || 0, offersViews: Number(data.offers_views) || 0,
+            adId: typeof data.ad_id === 'string' ? data.ad_id : null,
         };
     } catch {
         return null;
@@ -2368,7 +2370,7 @@ export async function saveAd(title: string, subtitle: string, mediaKind: 'image'
         }),
     });
     if (!response.ok) throw new Error(`ad save -> ${response.status} ${await response.text()}`);
-    const saved = await response.json() as { title?: string; subtitle?: string; media?: string | null; media_kind?: string | null } | null;
+    const saved = await response.json() as { title?: string; subtitle?: string; media?: string | null; media_kind?: string | null; ad_id?: string | null } | null;
     if (!saved) throw new Error('ad save -> empty');
     return readAd(saved);
 }

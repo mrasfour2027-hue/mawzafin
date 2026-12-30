@@ -38,8 +38,16 @@ export function HomeScreen({ ctx }: { ctx: Ctx }) {
     const [ad, setAd] = useState<AdSlot | null>(null);
     useEffect(() => {
         let alive = true;
-        void fetchAd().then((next) => { if (alive) setAd(next); }).catch(() => undefined);
-        return () => { alive = false; };
+        const load = () => { void fetchAd().then((next) => { if (alive) setAd(next); }).catch(() => undefined); };
+        load();
+        const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+        document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('focus', load);
+        return () => {
+            alive = false;
+            document.removeEventListener('visibilitychange', onVisible);
+            window.removeEventListener('focus', load);
+        };
     }, [runtime.viewArea]);
     // أهم رقم في «أسعار النهاردة» بيظهر على الكارت نفسه، ومعاه وقته — من غير ما حد يفتح.
     const [gold, setGold] = useState<PriceRow | null>(null);
