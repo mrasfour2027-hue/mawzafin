@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Icon, type IconName } from './icons';
 import { Stars } from './ui';
 import { newId, type Ctx } from './store';
-import { deviceToken, timeAgo, uploadNeighborPhoto, neighborPhotoUrl } from './supabaseLayer';
+import { deviceToken, runtime, timeAgo, uploadNeighborPhoto, neighborPhotoUrl } from './supabaseLayer';
 import { SUPABASE_KEY, SUPABASE_SCHEMA, SUPABASE_URL } from './supabaseConfig';
 import { openLink } from './contact';
 import './cases.css';
@@ -60,7 +60,7 @@ async function nbRpc<T>(name: string, body: Record<string, unknown> = {}): Promi
     return value as T;
 }
 
-export const nbList = () => nbRpc<NbList>('nb_list', {});
+export const nbList = () => nbRpc<NbList>('nb_list', { p_area: runtime.viewArea });
 export const nbPost = (kind: string, id: string, data: Record<string, unknown>) =>
     nbRpc<{ ok: boolean; id: string }>('nb_post', { p_kind: kind, p_id: id, p_data: data });
 export const nbAct = (kind: string, id: string, action: string, note = '') =>
@@ -68,12 +68,12 @@ export const nbAct = (kind: string, id: string, action: string, note = '') =>
 export const nbComment = (kind: string, itemId: string, body: string) =>
     nbRpc<{ ok: boolean; id: string }>('nb_comment', { p_kind: kind, p_item_id: itemId, p_body: body });
 export const nbComments = (kind: string, itemId: string) =>
-    nbRpc<{ comments: NbComment[] }>('nb_comments', { p_kind: kind, p_item_id: itemId });
+    nbRpc<{ comments: NbComment[] }>('nb_comments', { p_kind: kind, p_item_id: itemId, p_area: runtime.viewArea });
 export const nbCommentDelete = (id: string) =>
     nbRpc<{ ok: boolean }>('nb_comment_del', { p_id: id });
 export const reviewConfirm = (reviewId: string) =>
     nbRpc<{ ok: boolean; customer_ok: boolean; shop_ok: boolean; verified: boolean }>('review_confirm', { p_review_id: reviewId });
-export const reviewVerified = () => nbRpc<ReviewVerified>('review_verified', {});
+export const reviewVerified = () => nbRpc<ReviewVerified>('review_verified', { p_area: runtime.viewArea });
 
 /* ───────────── الأقسام ───────────── */
 
