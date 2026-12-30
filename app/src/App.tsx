@@ -34,7 +34,7 @@ import { Btn, Panel, Toast } from './ui';
 import { SupportScreen } from './support';
 import { clearPhoneNotifications } from './push';
 import { checkForUpdate, SITE_URL, type UpdateState } from './update';
-import { openLink } from './contact';
+import { openExternal, openLink } from './contact';
 import { readSeen, hasNewerFromOthers, hasMarker, markSeen, newestAt, SEEN_EVENT } from './unread';
 import { offersCount } from './arabic';
 import { tap } from './supabaseLayer';
@@ -88,6 +88,28 @@ function seedStack(start: { screen: Screen; shopId: string | null }): NavEntry[]
 export function App() {
     const [theme, setTheme] = useState<Theme>(() => readTheme());
     const { state, update } = useAppState();
+    // كل لينك برّه التطبيق بيمشي على مسار واحد: الجسر بتاع الأبلكيشن لو إحنا جواه،
+    // أو تاب جديد في المتصفح. من غير القاعدة دي، <a target="_blank"> جوه الـWebView
+    // كان بيضيع بين الصفحة والشِل، واللي بيدوس عليه مبيحصلش حاجة.
+    useEffect(() => {
+        const onLink = (event: MouseEvent) => {
+            const node = event.target as Element | null;
+            const anchor = node && typeof (node as Element).closest === 'function'
+                ? (node as Element).closest('a[href]') as HTMLAnchorElement | null
+                : null;
+            if (!anchor) return;
+            // اللينكات اللي بتفتح نفسها بنفسها (زرار واتساب الإعلان مثلاً) مبتتلمسش هنا
+            if (anchor.getAttribute('data-native-link') === '1') return;
+            const href = (anchor.getAttribute('href') || '').trim();
+            if (!/^(https?:|tel:|mailto:|sms:|whatsapp:|tg:)/i.test(href)) return;
+            if (href.indexOf(window.location.origin + '/') === 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            void openExternal(href);
+        };
+        document.addEventListener('click', onLink, true);
+        return () => document.removeEventListener('click', onLink, true);
+    }, []);
     // «فيه نسخة جديدة»: بيتشاف كل مرة التطبيق يفتح أو يرجع للمقدمة
     const [appUpdate, setAppUpdate] = useState<UpdateState>(null);
     const [updateHidden, setUpdateHidden] = useState(false);

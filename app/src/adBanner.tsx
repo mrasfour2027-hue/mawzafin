@@ -136,7 +136,7 @@ function AdTag() {
                 <Icon name="send" size={11} />
                 كلّمنا على تليجرام
             </button>
-            <a className="mw-ad-wa" aria-label="كلّمنا على واتساب" href={CONTACT.groupShare}
+            <a className="mw-ad-wa" aria-label="كلّمنا على واتساب" data-native-link="1" href={CONTACT.groupShare}
                 target="_blank" rel="noopener noreferrer"
                 onClick={(event) => { event.preventDefault(); event.stopPropagation(); tap('ad', 'ad', 'home-ad', 'contact'); void openExternal(CONTACT.groupShare, [WHATSAPP_APP_LINK]); }}>
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
