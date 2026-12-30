@@ -531,7 +531,7 @@ export async function fetchNotifications(): Promise<{ items: Notif[]; unread: nu
     // Nobody signed in on this device yet: the server would answer NO_SESSION, and a
     // logged-out visitor has no notifications of their own to see.
     if (!hasSession) return { items: [], unread: 0 };
-    const response = await req('rpc/notifications', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+    const response = await req('rpc/notifications', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }) });
     if (!response.ok) return { items: [], unread: 0 };
     const data = await response.json() as { items?: { kind: string; ref: string | null; shop: string | null; at: string; title: string; unread: boolean }[]; unread?: number };
     const items: Notif[] = (data.items ?? []).map((row) => ({
@@ -1312,7 +1312,7 @@ export async function fetchCraftPublic(trade?: string): Promise<CraftRow[] | nul
     try {
         const response = await req('rpc/craft_public', {
             method: 'POST',
-            body: JSON.stringify({ p_trade: trade && trade.length ? trade : null, p_token: deviceToken() }),
+            body: JSON.stringify({ p_trade: trade && trade.length ? trade : null, p_token: deviceToken(), p_area: runtime.viewArea }),
         });
         if (!response.ok) return null;
         return await response.json() as CraftRow[];
@@ -1366,7 +1366,7 @@ export type DriverAsk = { id: string; body: string; seen: boolean; created_at: s
 /** قايمة السواقين لأي حد — من غير أرقام موبايل. */
 export async function fetchPublicDrivers(): Promise<PublicDriver[] | null> {
     try {
-        const response = await req('rpc/driver_public', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+        const response = await req('rpc/driver_public', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }) });
         if (!response.ok) return null;
         return await response.json() as PublicDriver[];
     } catch {
@@ -1416,7 +1416,7 @@ export type PublicListing = { id: string; name: string; kind: string; space: str
 /** إعلانات السماسرة (ببيع) لأي حد — من غير أرقام موبايل. */
 export async function fetchBrokerListings(): Promise<PublicListing[] | null> {
     try {
-        const response = await req('rpc/broker_public', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+        const response = await req('rpc/broker_public', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }) });
         if (!response.ok) return null;
         return await response.json() as PublicListing[];
     } catch {
@@ -1470,7 +1470,7 @@ export async function rateReg(regId: string, stars: number): Promise<{ average: 
 /** كل التسجيلات لأي حد — من غير أرقام موبايل. */
 export async function fetchPublicRows(): Promise<PublicRow[] | null> {
     try {
-        const response = await req('rpc/reg_public', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+        const response = await req('rpc/reg_public', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }) });
         if (!response.ok) return null;
         return await response.json() as PublicRow[];
     } catch {
