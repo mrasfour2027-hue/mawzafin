@@ -1,0 +1,41 @@
+name: Wire v86 ad counter per ad (ad_id)
+
+on:
+  push:
+    paths:
+      - scripts/v86_wire.py
+      - .github/workflows/wire-v86.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Patch ad layer and UI for per-ad counter
+        run: python3 scripts/v86_wire.py
+
+      - name: Commit and push to main
+        run: |
+          git config user.name "pally"
+          git config user.email "pally@users.noreply.github.com"
+          if git diff --quiet; then
+            echo "nothing to change"
+            exit 0
+          fi
+          git add -A
+          git commit -m "feat(v86): ad view counter per ad (ad_id), resets when the ad changes"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Trigger the web deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-web.yml --ref main
