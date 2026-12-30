@@ -290,7 +290,7 @@ async function ensurePerson(name: string, create: boolean, phone?: string): Prom
     }
     // The server decides the final name: a name another phone already uses comes
     // back with a number, and the person has to see that, not discover it later.
-    const answer = await response.json().catch(() => null) as { ok?: boolean; reason?: string; name?: string; renamed?: boolean; name_taken?: boolean; phone_missing?: boolean } | null;
+    const answer = await response.json().catch(() => null) as { ok?: boolean; reason?: string; name?: string; renamed?: boolean; name_taken?: boolean; phone_missing?: boolean; adopted?: boolean } | null;
     if (!answer || answer.ok !== true) {
         return refuseByReason(String(answer?.reason ?? ''));
     }
@@ -302,7 +302,9 @@ async function ensurePerson(name: string, create: boolean, phone?: string): Prom
     const finalName = answer && typeof answer.name === 'string' && answer.name ? answer.name : trimmed;
     personName = finalName;
     writeLocal(TOKEN_KEY, { token: deviceToken(), name: finalName });
-    runtime.notice = answer?.renamed
+    runtime.notice = answer?.adopted
+        ? `دخلت على حسابك القديم يا ${finalName} — نفس الحساب، مفيش حساب جديد.`
+        : answer?.renamed
         ? `الاسم «${trimmed}» مستخدم على جهاز تاني، فسجلناك باسم «${finalName}». تقدر تغيّره من حسابي.`
         : (answer?.name_taken ? `الاسم ده مستخدم على جهاز تاني، فسبنا اسمك «${finalName}».` : '');
     return true;

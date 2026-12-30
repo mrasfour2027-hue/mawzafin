@@ -99,7 +99,7 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
                     </>
                 ) : (
                     <>
-                <Field label="اسمك" hint="الدخول بالاسم بس، من غير باسورد ولا إيميل.">
+                <Field label="اسمك" hint="لو عندك حساب قديم، اكتب نفس الاسم والرقم اللي سجلت بيهم — هتدخل على حسابك، مش هيتعمل حساب جديد.">
                     <div className="mw-login-field">
                         <span className="mw-login-fi" aria-hidden="true"><Icon name="user" size={16} /></span>
                         <input className="mw-input" value={name} placeholder="اكتب اسمك"
