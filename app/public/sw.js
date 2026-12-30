@@ -4,7 +4,7 @@
  * عشان كده التنقل (الصفحة نفسها) بيقرا من الشبكة الأول، والكاش بيبقى خطة احتياطية بس.
  * ملفات الـassets أسماؤها فيها بصمة البيلد، فتنكيشها آمنة ومش بتخفي أي نشر جديد.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `mawzafin-shell-${VERSION}`;
 const RUNTIME = `mawzafin-runtime-${VERSION}`;
 const OFFLINE_URL = './offline.html';

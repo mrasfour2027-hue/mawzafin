@@ -1906,7 +1906,17 @@ export function useServerState<S extends AppState>(_key: string, initial: S): [S
             setState(latest.current);
             listeners.forEach((listener) => listener());
         } catch {
+            // أي عطل في التحميل (نت واقع، أو السيرفر رجّع حاجة مش متوقعة) مينفعش يطرد
+            // صاحب الحساب برّه لشاشة التسجيل. الاسم اللي على الجهاز بيفضل، والشاشة
+            // بتقول إن البيانات مش متزامنة، وبنجرّب تاني بعد شوية.
             runtime.online = false;
+            const keepName = personName || name;
+            if (keepName) {
+                latest.current = { ...latest.current, profile: { ...latest.current.profile, name: keepName } } as S;
+                setState(latest.current);
+                listeners.forEach((listener) => listener());
+                window.setTimeout(() => { if (!sessionRevoked) void hydrate(keepName); }, 2500);
+            }
         } finally {
             setReady(true);
         }
