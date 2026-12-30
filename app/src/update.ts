@@ -8,6 +8,13 @@ export const SITE_URL = 'https://mrasfour2027-hue.github.io/mawzafin/';
 
 export type UpdateState = { latest: string; installed: string } | null;
 
+/** آخر إصدار شافه التطبيق على الموقع، عشان شاشة «حسابي» توري رقم النسخة الحقيقي مش تاريخ البيلد. */
+let latestSeen = '';
+
+export function latestVersion(): string {
+    return latestSeen;
+}
+
 /** النسخة المتسطّبة، من الجسر بتاع الأبلكيشن. فاضي لو إحنا في المتصفح. */
 export function installedVersion(): string {
     const bridge = (window as unknown as { MwNative?: { version?: () => string } }).MwNative;
@@ -46,6 +53,7 @@ export async function checkForUpdate(): Promise<UpdateState> {
         return null;
     }
     if (!latest) return null;
+    latestSeen = latest;
     const installed = installedVersion();
     // جسر قديم مش بيرجّع نسخة خالص: ده يعني أبلكيشن أقدم من اللي فيه version()، فهو محتاج تحديث
     if (!installed) return { latest, installed: '' };

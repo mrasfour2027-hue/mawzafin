@@ -619,6 +619,7 @@ export function App() {
                     <div className="mw-update-bar">
                         <span>
                             فيه نسخة جديدة من التطبيق{appUpdate.latest ? ` (${appUpdate.latest})` : ''} — نزّلها عشان كل حاجة تشتغل صح
+                            <a className="mw-update-link" href={SITE_URL} target="_blank" rel="noreferrer" dir="ltr">{SITE_URL}</a>
                         </span>
                         <button type="button" className="mw-update-now"
                             onClick={() => { void openLink(SITE_URL + 'download/'); }}>

@@ -3,6 +3,8 @@
  * رقم صاحب التطبيق مش موجود في التطبيق خالص — لا في الكود ولا في أي لينك.
  */
 
+import { latestVersion } from './update';
+
 export const CONTACT = {
     /** لينك جروب الدعم على واتساب، نضيف من غير باراميترات التتبع */
     group: 'https://chat.whatsapp.com/KMvVCTMvrRC0e1L7FkNMRU',
@@ -157,5 +159,5 @@ export function appVersionLabel(): string {
             // fall through to the web build
         }
     }
-    return WEB_BUILD;
+    return latestVersion() || WEB_BUILD;
 }

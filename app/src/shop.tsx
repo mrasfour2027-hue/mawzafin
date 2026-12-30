@@ -1,3 +1,4 @@
+import { SITE_URL } from './update';
 import React, { useRef, useState } from 'react';
 import { Icon } from './icons';
 import { phoneLinks, whatsappTo } from './phone';
@@ -75,7 +76,7 @@ export function ShopScreen({ ctx, shopId }: { ctx: Ctx; shopId: string }) {
         }
     };
     // لينك يفتح المحل من جوه التطبيق، والكارت بيقول اسم التطبيق عشان اللي يوصله يعرف ده إيه
-    const shareUrl = `${window.location.origin}${window.location.pathname}?go=shop:${shop.id}`;
+    const shareUrl = `${SITE_URL}?go=shop:${shop.id}`;
     const shareMessage = `${shop.name} - ${shop.address}${shop.offer ? ' - ' + shop.offer.title : ''}\nعلى تطبيق الموظفين:\n${shareUrl}`;
     const shareText = encodeURIComponent(shareMessage);
     const [linkCopied, setLinkCopied] = useState(false);
