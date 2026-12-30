@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { registerInnerBack, type Ctx } from './store';
-import { fetchOwnerThreads, fetchOwnerThread, deleteOwnerMessage, replyOwnerSupport, replyOwnerSupportPhoto, sendDmMessage, type OwnerChatRow, type OwnerChatMsg } from './supabaseLayer';
+import { fetchOwnerThreads, fetchOwnerThread, deleteOwnerMessage, replyOwnerSupport, replyOwnerSupportPhoto, replyOwnerDm, type OwnerChatRow, type OwnerChatMsg } from './supabaseLayer';
 import { useOnce } from './once';
 import { PhotoViewer } from './photoUI';
 import { WaList, WaThread, WaComposer, PRIVACY, waInitial, waTone, type WaKind, type WaMsg, type WaRow } from './chatsWA';
@@ -35,6 +35,9 @@ export function AllChatsScreen({ ctx }: { ctx: Ctx }) {
     const [draft, setDraft] = useState('');
     const [busy, setBusy] = useState(false);
     const once = useOnce();
+    // الجارد: مفيش رد على حد ماكتبش الأول — السيرفر بيقول (can_reply)، والرسايل الواردة بترجّع نفس الحكم
+    const hasIncoming = (msgs ?? []).some((message) => !message.mine);
+    const canReply = Boolean(open) && writable(open!.kind) && (Boolean(open!.canReply) || hasIncoming);
 
     const loadList = async () => {
         try {
@@ -83,10 +86,10 @@ export function AllChatsScreen({ ctx }: { ctx: Ctx }) {
 
     const send = async () => {
         const text = draft.trim();
-        if (!text || busy || !open || !writable(open.kind)) return;
+        if (!text || busy || !open || !canReply) return;
         setBusy(true);
         const ok = open.kind === 'dm'
-            ? await sendDmMessage(open.id, text)
+            ? await replyOwnerDm(open.id, text)
             : await replyOwnerSupport(open.id, text);
         setBusy(false);
         if (!ok) { ctx.toast('الرد مااتبعتش، جرّب تاني'); return; }
@@ -125,10 +128,12 @@ export function AllChatsScreen({ ctx }: { ctx: Ctx }) {
             <>
                 <WaThread
                     name={open.party || open.title}
-                    status={`${KIND_LABEL[open.kind] ?? open.kind} · ${writable(open.kind) ? 'إنت بترد عليه بنفسك' : 'إنت بتقرا بس'}`}
+                    status={`${KIND_LABEL[open.kind] ?? open.kind} · ${canReply ? 'إنت بترد عليه بنفسك' : 'إنت بتقرا بس'}`}
                     kind={kind}
                     privacy={OWNER_PRIVACY}
-                    banner={writable(open.kind) ? undefined : 'إنت شايف المحادثة دي كصاحب التطبيق. تقدر تمسح أي رسالة، بس مش بتقدر ترد.'}
+                    banner={!writable(open.kind)
+                        ? 'إنت شايف المحادثة دي كصاحب التطبيق. تقدر تمسح أي رسالة، بس مش بتقدر ترد.'
+                        : (canReply ? undefined : 'مفيش رسالة من الطرف التاني هنا، فالرد مقفول لحد ما يكتب. عايز تكلمه؟ من «حسابي» ← «تواصل معنا».')}
                     messages={thread}
                     loading={msgs === null}
                     empty="مفيش رسايل في المحادثة دي."
@@ -140,7 +145,7 @@ export function AllChatsScreen({ ctx }: { ctx: Ctx }) {
                             <span style={{ fontSize: 13 }}>صفحة</span>
                         </button>
                     ) : undefined}
-                    composer={writable(open.kind) && msgs !== null ? (
+                    composer={canReply && msgs !== null ? (
                         <WaComposer
                             value={draft}
                             onChange={setDraft}

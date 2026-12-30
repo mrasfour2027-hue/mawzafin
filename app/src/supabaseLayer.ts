@@ -587,16 +587,18 @@ export async function fetchAllShopAsks(): Promise<OwnerAskRow[]> {
 }
 
 /** كل المحادثات بين طرفين — لصاحب التطبيق وحده. */
-export type OwnerChatRow = { kind: string; id: string; title: string; party: string; person?: string; last: string; when: string; mine: boolean; unread: number };
+export type OwnerChatRow = { kind: string; id: string; title: string; party: string; person?: string; last: string; when: string; mine: boolean; unread: number; canReply: boolean };
 export type OwnerChatMsg = { id: string; name: string; person?: string; mine: boolean; body: string; photo?: string; when: string };
 
 export async function fetchOwnerThreads(): Promise<OwnerChatRow[]> {
     const response = await req('rpc/owner_threads', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
     if (!response.ok) throw new Error(await response.text());
-    const data = await response.json() as { kind: string; id: string; title: string; party: string; person?: string | null; last: string; at: string; mine?: boolean; unread?: number }[];
+    const data = await response.json() as { kind: string; id: string; title: string; party: string; person?: string | null; last: string; at: string; mine?: boolean; unread?: number; can_reply?: boolean }[];
     return (data ?? []).map((row) => ({
         kind: row.kind, id: row.id, title: row.title, party: row.party, person: row.person ?? undefined,
         last: row.last, when: timeAgo(row.at), mine: Boolean(row.mine), unread: Number(row.unread ?? 0),
+        // السيرفر بيقول الخيط ده يترد عليه ولا لأ (مفيش رد على حد ماكتبش الأول)
+        canReply: Boolean(row.can_reply),
     }));
 }
 
@@ -2307,6 +2309,14 @@ export async function fetchOwnerSupportThread(person: string): Promise<{ name: s
 export async function replyOwnerSupport(person: string, body: string): Promise<boolean> {
     const response = await req('rpc/owner_support_reply', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_person: person, p_body: body }) });
     return response.ok;
+}
+
+/** رد مكتب المالك على «الخاص»: السيرفر بيرفض لو الطرف التاني ماكتبش الأول. */
+export async function replyOwnerDm(dmId: string, body: string): Promise<boolean> {
+    try {
+        const response = await req('rpc/owner_dm_reply', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_dm: dmId, p_body: body }) });
+        return response.ok;
+    } catch { return false; }
 }
 
 export type SupportMessage = { id: string; text: string; mine: boolean; support: boolean; when: string; photo?: string };
