@@ -1277,6 +1277,8 @@ export async function fetchCraftTrades(): Promise<string[] | null> {
 export type CraftRow = {
     id: string; name: string; trade: string; area: string; hours: string; note: string; available: boolean; created_at: string;
     rating_avg?: number; rating_count?: number; contacts?: number;
+    /** رقم الصانيعي — ظاهر للناس كلها */
+    phone?: string | null;
 };
 
 /** قايمة صنايعية قسم واحد (أو كل الأقسام لو مفيش قسم) — الفلترة على السيرفر. */
@@ -1417,6 +1419,8 @@ export type PublicRow = {
     rating_avg?: number; rating_count?: number;
     /** ضغطات «تواصل / اتصل» الحقيقية على الشخص ده من mawzafin.tap_events */
     contacts?: number;
+    /** رقم السواق — ظاهر للناس كلها (سواقين بس، باقي الأقسام لأ) */
+    phone?: string | null;
 };
 
 /** تقييم شخص جوه تاب من التابات الأربعة: نجمة من ١ لـ٥، مرة واحدة لكل شخص لكل إعلان. */

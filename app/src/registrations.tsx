@@ -27,6 +27,20 @@ function phoneOk(value: string): boolean {
 }
 const PHONE_HINT = 'مطلوب · بيبان لصاحب التطبيق بس';
 const PHONE_MISSING = 'رقم الموبايل مطلوب — اكتبه كامل';
+/** سواقين وصنايعية: رقمهم بقى ظاهر لكل الناس — السطر ده شرط قبل ما التسجيل يخلص. */
+const PHONE_PUBLIC_HINT = 'مطلوب · بيبان لكل مستخدمي التطبيق';
+const PHONE_PUBLIC_CONSENT = 'رقمي هيبان لكل مستخدمي التطبيق، وأي حد يقدر يكلمني عليه. موافق.';
+const PHONE_CONSENT_MISSING = 'لازم توافق على ظهور رقمك لكل الناس الأول';
+
+/** موافقة صريحة على ظهور الرقم — من غيرها التسجيل مايكملش. */
+function PhoneConsent({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {
+    return (
+        <label className="mw-consent">
+            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+            <span>{PHONE_PUBLIC_CONSENT}</span>
+        </label>
+    );
+}
 
 /**
  * تقييم الشخص وعدّاد التواصل — أرقام حقيقية بس.
@@ -251,10 +265,12 @@ export function DriverRegisterScreen({ ctx }: { ctx: Ctx }) {
     const [note, setNote] = useState('');
     const [busy, setBusy] = useState(false);
     const [done, setDone] = useState(false);
+    const [consent, setConsent] = useState(false);
     const once = useOnce();
 
     const send = async () => {
         if (!phoneOk(phone)) { ctx.toast(PHONE_MISSING); return; }
+        if (!consent) { ctx.toast(PHONE_CONSENT_MISSING); return; }
         setBusy(true);
         const ok = await submitRegistration('driver', name, phone, { vehicle, area: area.trim(), hours, note: note.trim() });
         setBusy(false);
@@ -267,14 +283,15 @@ export function DriverRegisterScreen({ ctx }: { ctx: Ctx }) {
         <div className="mw-screen">
             <RegHead ctx={ctx} title="سواقين الدليفري" sub="الموجود في منطقتنا، أو سجّل نفسك سواق" />
             <SectionTabs tab={tab} onChange={setTab} tone="green" />
-            {tab === 'list' ? <PublicList ctx={ctx} kinds={['driver']} tone="green" cta="اطلبني" /> : done ? <RegDone ctx={ctx} onAgain={() => { setDone(false); setName(''); setArea(''); setPhone(''); setNote(''); }} /> : (
+            {tab === 'list' ? <PublicList ctx={ctx} kinds={['driver']} tone="green" cta="اطلبني" /> : done ? <RegDone ctx={ctx} onAgain={() => { setDone(false); setName(''); setArea(''); setPhone(''); setNote(''); setConsent(false); }} /> : (
                 <div className="mw-panel mw-reg-form is-green">
                     <Field label="الاسم"><TextInput value={name} onChange={setName} placeholder="اسمك" /></Field>
                     <Field label="هتوصل بإيه"><ColorChips options={VEHICLES} value={vehicle} onChange={setVehicle} /></Field>
                     <Field label="المنطقة اللي بتشتغل فيها"><TextInput value={area} onChange={setArea} placeholder="مثال: الرابعة الناصرية" /></Field>
                     <Field label="مواعيد الشغل"><Chips options={['من ٢ الظهر', 'من ٦ المغرب', 'طول اليوم']} value={hours} onChange={setHours} /></Field>
-                    <Field label="رقم الموبايل" hint={PHONE_HINT}><TextInput value={phone} onChange={setPhone} placeholder="01xxxxxxxxx" /></Field>
+                    <Field label="رقم الموبايل" hint={PHONE_PUBLIC_HINT}><TextInput value={phone} onChange={setPhone} placeholder="01xxxxxxxxx" /></Field>
                     <Field label="ملاحظة" hint="اختياري"><TextInput value={note} onChange={setNote} placeholder="أي حاجة تحب تضيفها" multiline /></Field>
+                    <PhoneConsent checked={consent} onChange={setConsent} />
                     <Btn full icon="check" disabled={busy} onClick={once(send)}>{busy ? 'بنحفظ…' : 'سجّل'}</Btn>
                 </div>
             )}
@@ -318,6 +335,7 @@ export function CraftRegisterScreen({ ctx }: { ctx: Ctx }) {
     const [note, setNote] = useState('');
     const [saving, setSaving] = useState(false);
     const [done, setDone] = useState(false);
+    const [consent, setConsent] = useState(false);
     const once = useOnce();
 
     useEffect(() => {
@@ -361,8 +379,13 @@ export function CraftRegisterScreen({ ctx }: { ctx: Ctx }) {
                 <PersonRating ctx={ctx} id={row.id} name={row.name} average={row.rating_avg ?? 0} count={row.rating_count ?? 0} contacts={row.contacts ?? 0} />
                 <span>{[row.trade, row.area, row.hours].filter(Boolean).join(' · ') || 'بدون تفاصيل'}</span>
                 {row.note ? <span>{row.note}</span> : null}
+                {row.phone ? <span className="mw-reg-phone">{row.phone}</span> : null}
             </span>
             <span className="mw-reg-row-btns">
+                {row.phone ? (
+                    <a className="mw-reg-call is-call" href={`tel:${row.phone.replace(/[^0-9+]/g, '')}`}
+                        onClick={() => { tap('craft', 'reg', row.id, 'call', row.name); }}>اتصل</a>
+                ) : null}
                 {row.available ? (
                     <button type="button" className="mw-reg-call is-craft"
                         onClick={() => { tap('craft', 'reg', row.id, 'ask', row.name); setAsking(asking === row.id ? null : row.id); setSentTo(null); setText(''); }}>اطلبني</button>
@@ -384,6 +407,7 @@ export function CraftRegisterScreen({ ctx }: { ctx: Ctx }) {
 
     const send = async () => {
         if (!phoneOk(phone)) { ctx.toast(PHONE_MISSING); return; }
+        if (!consent) { ctx.toast(PHONE_CONSENT_MISSING); return; }
         setSaving(true);
         const ok = await submitCraft(name, phone, myTrade, area.trim(), hours, note.trim());
         setSaving(false);
@@ -411,7 +435,7 @@ export function CraftRegisterScreen({ ctx }: { ctx: Ctx }) {
                                 <span className="mw-craft-empty-ic"><Icon name="tool" size={18} /></span>
                                 <div>
                                     <b>إنت صانيعي؟ سجّل نفسك</b>
-                                    <p>لسه مفيش حد مسجل في «{trade}». سجّل نفسك وهتلاقي اسمك هنا، ورقمك بيوصل لصاحب التطبيق بس.</p>
+                                    <p>لسه مفيش حد مسجل في «{trade}». سجّل نفسك وهتلاقي اسمك هنا، ورقمك هيبان لكل الناس عشان يقدروا يكلموك.</p>
                                 </div>
                             </div>
                             <Btn full icon="plus" onClick={once(() => { setMyTrade(trade); setDone(false); setTab('form'); })}>سجّل نفسك صانيعي</Btn>
@@ -420,7 +444,7 @@ export function CraftRegisterScreen({ ctx }: { ctx: Ctx }) {
                     {rows && rows.length ? (
                         <div className="mw-panel mw-reg-list">
                             {rows.map(craftRow)}
-                            <p className="mw-note mw-fine">أرقام الصنايعية مش ظاهرة هنا. صاحب التطبيق هو اللي يوصّلك بالصانيعي.</p>
+                            <p className="mw-note mw-fine">أرقام الصنايعية ظاهرة، وأي حد يقدر يكلم الصانيعي على طول.</p>
                         </div>
                     ) : null}
                     {rows && !rows.length && latest.length ? (
@@ -447,8 +471,9 @@ export function CraftRegisterScreen({ ctx }: { ctx: Ctx }) {
                     <Field label="المنطقة اللي بتشتغل فيها"><TextInput value={area} onChange={setArea} placeholder="مثال: الرابعة الناصرية" /></Field>
                     <Field label="مواعيد الشغل"><Chips options={CRAFT_HOURS} value={hours} onChange={setHours} /></Field>
                     <Field label="اسمك"><TextInput value={name} onChange={setName} placeholder="اسمك" /></Field>
-                    <Field label="رقم الموبايل" hint={PHONE_HINT}><TextInput value={phone} onChange={setPhone} placeholder="01xxxxxxxxx" /></Field>
+                    <Field label="رقم الموبايل" hint={PHONE_PUBLIC_HINT}><TextInput value={phone} onChange={setPhone} placeholder="01xxxxxxxxx" /></Field>
                     <Field label="ملاحظة" hint="اختياري"><TextInput value={note} onChange={setNote} placeholder="مثال: شغل يومية أو بالمتر" multiline /></Field>
+                    <PhoneConsent checked={consent} onChange={setConsent} />
                     <Btn full icon="check" disabled={saving} onClick={once(send)}>{saving ? 'بنحفظ…' : 'سجّل'}</Btn>
                 </div>
             )}
@@ -1157,13 +1182,18 @@ export function PublicList({ ctx, kinds, tone, cta }: { ctx: Ctx; kinds: RegKind
                         <PersonRating ctx={ctx} id={row.id} name={row.name} average={row.rating_avg ?? 0} count={row.rating_count ?? 0} contacts={row.contacts ?? 0} />
                         <span>{SUMMARY[row.kind](row as unknown as RegRow) || 'بدون تفاصيل'}</span>
                         {SECOND[row.kind](row as unknown as RegRow) ? <span>{SECOND[row.kind](row as unknown as RegRow)}</span> : null}
+                        {row.kind === 'driver' && row.phone ? <span className="mw-reg-phone">{row.phone}</span> : null}
                     </span>
                     <span className="mw-reg-row-btns">
+                        {row.kind === 'driver' && row.phone ? (
+                            <a className="mw-reg-call is-call" href={`tel:${row.phone.replace(/[^0-9+]/g, '')}`}
+                                onClick={() => { tap('driver', 'reg', row.id, 'call', row.name); }}>اتصل</a>
+                        ) : null}
                         {cta === 'تواصل' ? (
                             <button type="button" className={`mw-reg-call is-${tone === 'purple' ? 'contact' : 'contact-blue'}`}
                                 onClick={() => { tap('broker', 'reg', row.id, 'contact', row.name); if (row.kind === 'sell' || row.kind === 'buy') logContactTap(row.kind, 'سمسار', { title: row.name, details: [SUMMARY[row.kind](row as unknown as RegRow), SECOND[row.kind](row as unknown as RegRow)].filter(Boolean).join(' — '), price: String(row.data.price ?? ''), poster: row.name }); setSupport(true); }}>تواصل معي</button>
                         ) : row.kind === 'driver' && !row.available ? null : (
-                            <button type="button" className={`mw-reg-call is-${tone === 'purple' ? 'contact' : tone === 'blue' ? 'contact-blue' : 'ask'}`}
+                            <button type="button" className={`mw-reg-call is-${tone === 'purple' ? 'contact' : tone === 'blue' ? 'contact-blue' : 'ask'}${row.kind === 'driver' && row.phone ? ' is-soft' : ''}`}
                                 onClick={() => {
                                     tap(row.kind === 'craft' ? 'craft' : row.kind === 'driver' ? 'driver' : row.kind === 'sell' || row.kind === 'buy' ? 'broker' : 'teacher',
                                         'reg', row.id, cta === 'تواصل' ? 'contact' : 'ask', row.name);
@@ -1187,7 +1217,7 @@ export function PublicList({ ctx, kinds, tone, cta }: { ctx: Ctx; kinds: RegKind
                     {sentTo === row.id ? <p className="mw-note mw-fine">رسالتك وصلت. صاحب التطبيق هيتواصل معاك.</p> : null}
                 </div>
             ))}
-            <p className="mw-note mw-fine">أرقام الموبايل مش ظاهرة هنا. صاحب التطبيق هو اللي يوصّل الناس ببعض.</p>
+            <p className="mw-note mw-fine">{kinds.includes('driver') ? 'أرقام السواقين ظاهرة، وأي حد يقدر يكلم السواق على طول.' : 'أرقام الموبايل مش ظاهرة هنا. صاحب التطبيق هو اللي يوصّل الناس ببعض.'}</p>
             {support ? <SupportPanel ctx={ctx} onClose={() => setSupport(false)} note="في السمسار بيتم أخذ نسبة صغيرة (مبلغ رمزي) لدعم الجروب مقابل السمسرة." /> : null}
         </div>
     );

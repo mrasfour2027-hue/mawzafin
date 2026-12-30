@@ -1711,3 +1711,14 @@ html[data-theme='dark'] .mw-link-code b { color: #cfe0ff; }
 .mw-app.is-fullscreen .mw-page > .mw-screen.mw-chat {
     box-sizing: border-box;
 }
+
+/* ---------- سواقين وصنايعية: الرقم ظاهر + موافقة صريحة قبل التسجيل ---------- */
+.mw-reg-call.is-call { color: #fff; background: linear-gradient(140deg, #0f7d61, #2fb98b); border-color: transparent; box-shadow: 0 6px 14px rgba(15, 125, 97, 0.24); text-decoration: none; }
+.mw-reg-call.is-soft { color: #0f7d61; background: #eef6f2; border-color: #cfe8dd; box-shadow: none; }
+.mw-consent {
+    display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 10px;
+    padding: 11px 12px; border: 1px solid #f0c98b; border-radius: 14px;
+    background: #fff8ec; color: #6b4a12; font-size: 13px; line-height: 1.65; cursor: pointer;
+}
+.mw-consent input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #d97706; flex: 0 0 auto; }
+.mw-consent span { flex: 1 1 auto; }
