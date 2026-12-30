@@ -5,6 +5,8 @@ import { Chip } from './ui';
 import { offersCount } from './arabic';
 import { SupportPanel } from './support';
 import { PREVIEW_AD, PreviewAdCard, PreviewAdSwitch } from './previewAd';
+import { runtime } from './supabaseLayer';
+import { areaLabel } from './areaBrand';
 
 export function OffersScreen({ ctx }: { ctx: Ctx }) {
     const [support, setSupport] = useState(false);
@@ -56,7 +58,7 @@ export function OffersScreen({ ctx }: { ctx: Ctx }) {
             )) : ctx.shops.length === 0 ? (
                 <div className="mw-empty">
                     <Icon name="gift" size={22} />
-                    <b>لسه مفيش عروض في الموظفين</b>
+                    <b>{`لسه مفيش عروض في ${areaLabel(runtime.viewArea || runtime.myArea)}`}</b>
                     <p>العروض بتظهر لما حد من منطقتنا يضيف محل ويعرض عليه عرض.</p>
                     <button type="button" className="mw-btn mw-btn-soft" onClick={() => ctx.go('add')}>إضافة محل</button>
                 </div>
