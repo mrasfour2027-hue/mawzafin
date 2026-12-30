@@ -8,7 +8,7 @@ import { ShopCard } from './cards';
 import { Btn, Chip, Field, Panel, TextInput, Avatar, RideCountdown } from './ui';
 import { useOnce } from './once';
 import { LocationButton, LocationCard, LocationPickerPanel, LocationViewer, LocateNote, useLocationSend, joinedLabel, type Point } from './location';
-import { saveComplaint, leaveRide, takeRide, finishRide, cancelMyRide, setRideFare, fetchAd, type AdSlot, reportShopCardShown } from './supabaseLayer';
+import { runtime, saveComplaint, leaveRide, takeRide, finishRide, cancelMyRide, setRideFare, fetchAd, type AdSlot, reportShopCardShown } from './supabaseLayer';
 import { AdBanner } from './adBanner';
 import { PREVIEW_AD, PreviewAdBanner } from './previewAd';
 import { fetchDailyPrices, type PriceRow } from './supabaseLayer';
@@ -40,7 +40,7 @@ export function HomeScreen({ ctx }: { ctx: Ctx }) {
         let alive = true;
         void fetchAd().then((next) => { if (alive) setAd(next); }).catch(() => undefined);
         return () => { alive = false; };
-    }, []);
+    }, [runtime.viewArea]);
     // أهم رقم في «أسعار النهاردة» بيظهر على الكارت نفسه، ومعاه وقته — من غير ما حد يفتح.
     const [gold, setGold] = useState<PriceRow | null>(null);
     const [dollar, setDollar] = useState<PriceRow | null>(null);

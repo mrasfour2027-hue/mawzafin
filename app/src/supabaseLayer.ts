@@ -2317,11 +2317,13 @@ function readAd(data: { title?: string; subtitle?: string; media?: string | null
     };
 }
 
-/** Everyone reads it; the server keeps the row closed and answers through this one function. */
-export async function fetchAd(): Promise<AdSlot> {
-    const response = await req('rpc/ad_read', { method: 'POST', body: '{}' });
+/** Everyone reads the ad of their own area; the server keeps the rows closed and answers through this one function. Null = no ad for this area (or an area ads never run in). */
+export async function fetchAd(): Promise<AdSlot | null> {
+    const response = await req('rpc/ad_read', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea || null }) });
     if (!response.ok) throw new Error(`ad -> ${response.status}`);
-    return readAd(await response.json());
+    const data = await response.json() as { title?: string; subtitle?: string; media?: string | null; media_kind?: string | null } | null;
+    if (!data) return null;
+    return readAd(data);
 }
 
 // ---------- عدّاد مشاهدات الإعلان: صاحب التطبيق بس اللي بيشوفه ----------
@@ -2342,7 +2344,7 @@ export async function adView(kind: 'home' | 'offers'): Promise<void> {
 /** Owner only: the server answers null for everyone else, so no numbers ever reach their payload. */
 export async function fetchAdStats(): Promise<AdStats | null> {
     try {
-        const response = await req('rpc/ad_stats', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+        const response = await req('rpc/ad_stats', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea || null }) });
         if (!response.ok) return null;
         const data = await response.json() as { people?: number; views?: number; today_people?: number; today_views?: number; home_views?: number; offers_views?: number } | null;
         if (!data || typeof data.views !== 'number') return null;
@@ -2362,11 +2364,13 @@ export async function saveAd(title: string, subtitle: string, mediaKind: 'image'
         method: 'POST',
         body: JSON.stringify({
             p_token: deviceToken(), p_title: title, p_subtitle: subtitle,
-            p_media_kind: mediaKind, p_media: media,
+            p_media_kind: mediaKind, p_media: media, p_area: runtime.viewArea || null,
         }),
     });
     if (!response.ok) throw new Error(`ad save -> ${response.status} ${await response.text()}`);
-    return readAd(await response.json());
+    const saved = await response.json() as { title?: string; subtitle?: string; media?: string | null; media_kind?: string | null } | null;
+    if (!saved) throw new Error('ad save -> empty');
+    return readAd(saved);
 }
 
 /** Shrink a picture on the phone before it goes up; a video is uploaded as it is, up to the cap. */

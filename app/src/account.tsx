@@ -114,6 +114,8 @@ export function AccountScreen({ ctx }: { ctx: Ctx }) {
         }
     };
     // «إعلان الرئيسية»: the owner's own picture or video on the home banner. Nobody else sees this panel.
+    const adArea = runtime.viewArea || runtime.myArea;
+    const adAreaAllowed = adArea === 'mawzafin' || adArea === 'sakina';
     const [ad, setAdState] = useState<AdSlot | null>(null);
     const [adTitle, setAdTitle] = useState('');
     const [adSubtitle, setAdSubtitle] = useState('');
@@ -126,15 +128,21 @@ export function AccountScreen({ ctx }: { ctx: Ctx }) {
             try {
                 const info = await fetchAd();
                 if (!alive) return;
-                setAdState(info);
-                setAdTitle(info.title);
-                setAdSubtitle(info.subtitle);
+                if (info) {
+                    setAdState(info);
+                    setAdTitle(info.title);
+                    setAdSubtitle(info.subtitle);
+                } else {
+                    setAdState(null);
+                    setAdTitle('');
+                    setAdSubtitle('');
+                }
             } catch {
                 // the banner keeps its default design; the panel just shows empty fields
             }
         })();
         return () => { alive = false; };
-    }, []);
+    }, [runtime.viewArea]);
     const applyAd = (saved: AdSlot) => {
         setAdState(saved);
         setAdTitle(saved.title);
@@ -452,7 +460,10 @@ export function AccountScreen({ ctx }: { ctx: Ctx }) {
                     ) : null}
 
                     {runtime.isOwner && panel === 'ad' ? (
-                        <Panel title="إعلان الرئيسية" subtitle="الصورة أو الفيديو اللي بيبان فوق في الرئيسية — بيشوفه كل اللي بيفتح التطبيق" onClose={() => setPanel(null)}>
+                        <Panel title="إعلان الرئيسية" subtitle="الصورة أو الفيديو اللي بيبان فوق في الرئيسية — لكل منطقة إعلانها، والإعلان متاح في منطقة الموظفين وسكينة بس" onClose={() => setPanel(null)}>
+                            {!adAreaAllowed ? (
+                                <p className="mw-note mw-fine">الإعلان متاح في منطقتي الموظفين وسكينة بس. اختار منطقة من فوق عشان تعدّل إعلانها.</p>
+                            ) : null}
                             <div className="mw-ad-preview">
                                 {ad && ad.media && ad.mediaKind === 'video' ? (
                                     <video src={ad.media} muted loop playsInline autoPlay preload="metadata" />
@@ -466,14 +477,14 @@ export function AccountScreen({ ctx }: { ctx: Ctx }) {
                             <Field label="السطر الصغير" hint="اختياري"><TextInput value={adSubtitle} onChange={setAdSubtitle} placeholder="مكانك فوق في الرئيسية، وكل الناس بتشوفه" /></Field>
                             <input ref={adFile} type="file" accept="image/*,video/*" className="mw-hidden-file"
                                 onChange={(event) => { void pickAdFile(event.target.files ? event.target.files[0] : null); }} />
-                            <Btn full variant="soft" icon="plus" disabled={adBusy} onClick={() => adFile.current?.click()}>
+                            <Btn full variant="soft" icon="plus" disabled={adBusy || !adAreaAllowed} onClick={() => adFile.current?.click()}>
                                 {adBusy ? 'بنرفع…' : ad && ad.media ? 'استبدل الصورة أو الفيديو' : 'ارفع صورة أو فيديو'}
                             </Btn>
-                            <Btn full variant="violet" icon="check" disabled={adBusy} onClick={once(() => { void saveAdWords(false); })}>حفظ الكلام</Btn>
+                            <Btn full variant="violet" icon="check" disabled={adBusy || !adAreaAllowed} onClick={once(() => { void saveAdWords(false); })}>حفظ الكلام</Btn>
                             {ad && ad.media ? (
-                                <Btn full variant="outline" icon="trash" disabled={adBusy} onClick={once(() => { void saveAdWords(true); })}>شيل الإعلان</Btn>
+                                <Btn full variant="outline" icon="trash" disabled={adBusy || !adAreaAllowed} onClick={once(() => { void saveAdWords(true); })}>شيل الإعلان</Btn>
                             ) : null}
-                            <p className="mw-note mw-fine">صورة لحد ٣٢٠ كيلو (بتتصغّر لوحدها)، أو فيديو لحد ٨ ميجا. لو سبت العنوان فاضي بيرجع للنص الافتراضي.</p>
+                            <p className="mw-note mw-fine">صورة لحد ٣٢٠ كيلو (بتتصغّر لوحدها)، أو فيديو لحد ٨ ميجا. الإعلان بيظهر لأهل المنطقة اللي شغال عليها بس. لو سبت العنوان فاضي بيرجع للنص الافتراضي.</p>
                         </Panel>
                     ) : null}
 
