@@ -1,0 +1,40 @@
+name: Wire v81 returning-account login
+
+on:
+  push:
+    paths:
+      - scripts/v81_login.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Patch returning-account login
+        run: python3 scripts/v81_login.py
+
+      - name: Commit and push to main
+        run: |
+          git config user.name "pally"
+          git config user.email "pally@users.noreply.github.com"
+          if git diff --quiet; then
+            echo "nothing to change"
+            exit 0
+          fi
+          git add -A
+          git commit -m "feat(v81): returning old accounts get welcome-back login, no area picker"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Trigger the web deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-web.yml --ref main
