@@ -597,7 +597,9 @@ html[data-theme='dark'] .mw-msg-unsent { background: #3a201a; border-color: #6b3
 /* login */
 .mw-login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 16px; background: radial-gradient(120% 80% at 50% 0%, #fff3ef 0%, #f6f7f9 55%); }
 .mw-login-card { width: 100%; max-width: 330px; background: #fff; border-radius: 22px; padding: 26px 18px 20px; box-shadow: 0 18px 40px rgba(28, 39, 64, 0.10); text-align: center; }
-.mw-login-logo { width: 84px; height: 84px; border-radius: 50%; display: block; margin: 0 auto 10px; }
+.mw-login-logo { width: 132px; height: 132px; border-radius: 50%; display: block; margin: 2px auto 12px;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 10px 22px -12px rgba(16, 24, 40, 0.45); }
+@media (max-width: 360px) { .mw-login-logo { width: 112px; height: 112px; } }
 .mw-login-card h1 { font-size: 20px; margin: 0 0 4px; }
 .mw-login-card > p { font-size: 13px; color: var(--mw-ink-2); margin: 0 0 18px; }
 .mw-login-card .mw-field { margin-bottom: 12px; text-align: right; }
@@ -1722,3 +1724,162 @@ html[data-theme='dark'] .mw-link-code b { color: #cfe0ff; }
 }
 .mw-consent input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #d97706; flex: 0 0 auto; }
 .mw-consent span { flex: 1 1 auto; }
+
+/* ===== 4D: عمق حقيقي — كروت طالعة من الشاشة، إضاءة من فوق، وحركة خفيفة عند اللمس ===== */
+:root {
+    --mw-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06), 0 2px 6px -2px rgba(16, 24, 40, 0.12);
+    --mw-shadow: 0 1px 1px rgba(16, 24, 40, 0.05), 0 6px 14px -6px rgba(16, 24, 40, 0.18), 0 14px 28px -18px rgba(16, 24, 40, 0.22);
+    --mw-shadow-lift: 0 2px 4px rgba(16, 24, 40, 0.07), 0 14px 24px -10px rgba(16, 24, 40, 0.24), 0 26px 48px -26px rgba(16, 24, 40, 0.30);
+    --mw-rim: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+html[data-theme='dark'] {
+    --mw-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px -3px rgba(0, 0, 0, 0.6);
+    --mw-shadow: 0 1px 1px rgba(0, 0, 0, 0.45), 0 8px 18px -8px rgba(0, 0, 0, 0.65), 0 18px 34px -22px rgba(0, 0, 0, 0.75);
+    --mw-shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.5), 0 16px 30px -12px rgba(0, 0, 0, 0.7), 0 30px 54px -28px rgba(0, 0, 0, 0.8);
+    --mw-rim: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* كل سطح ورقي بيقعد على الشاشة بشوية عمق: حافة مضيئة من فوق وظل حقيقي تحت */
+.mw-card,
+.mw-request,
+.mw-review,
+.mw-profile-card,
+.mw-contact-card,
+.mw-price-card,
+.mw-panel,
+.mw-fold,
+.mw-ride-thread,
+.mw-who-card,
+.mw-shop-alert,
+.mw-bubble,
+.mw-support-msg {
+    box-shadow: var(--mw-rim), var(--mw-shadow);
+    transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* اللمس: الكارت بينزل سنة لتحت والظل بيقرب — إحساس إنه اتداس بجد */
+.mw-card:active,
+.mw-request:active,
+.mw-review:active,
+.mw-panel:active,
+.mw-fold:active,
+.mw-who-card:active,
+.mw-contact-card:active,
+.mw-price-card:active {
+    transform: translateY(1.5px) scale(0.994);
+    box-shadow: var(--mw-rim), var(--mw-shadow-sm);
+}
+
+/* الأزرار: حواف مضيئة وضل تحت، وبترجع لورا عند اللمس */
+.mw-btn {
+    box-shadow: var(--mw-rim), 0 2px 0 rgba(16, 24, 40, 0.10), 0 10px 18px -10px rgba(16, 24, 40, 0.45);
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.14s;
+}
+.mw-btn:active {
+    transform: translateY(1.5px) scale(0.985);
+    box-shadow: var(--mw-rim), 0 1px 0 rgba(16, 24, 40, 0.12), 0 4px 8px -6px rgba(16, 24, 40, 0.4);
+    filter: saturate(1.04);
+}
+
+/* الهيدر والتنقل: ظل بيقول إنهم طبقة فوق المحتوى */
+.mw-head { position: relative; z-index: 5; }
+.mw-nav {
+    box-shadow: var(--mw-rim), 0 -10px 24px -14px rgba(16, 24, 40, 0.35);
+    backdrop-filter: saturate(1.05);
+}
+.mw-nav-item { transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.14s; }
+.mw-nav-item:active { transform: translateY(-1px) scale(0.94); }
+
+/* الكروت بتطلع من تحت وهي داخلة — مرة واحدة بس، ومحدودة عشان الأداء */
+@keyframes mw-rise {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+}
+.mw-screen > .mw-card:nth-child(-n + 6),
+.mw-screen > .mw-request:nth-child(-n + 6),
+.mw-screen > .mw-price-card:nth-child(-n + 3) {
+    animation: mw-rise 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mw-screen > :nth-child(2) { animation-delay: 0.02s; }
+.mw-screen > :nth-child(3) { animation-delay: 0.04s; }
+.mw-screen > :nth-child(4) { animation-delay: 0.06s; }
+.mw-screen > :nth-child(5) { animation-delay: 0.08s; }
+.mw-screen > :nth-child(6) { animation-delay: 0.1s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .mw-card, .mw-request, .mw-review, .mw-panel, .mw-btn, .mw-nav-item { transition: none; }
+    .mw-screen > * { animation: none !important; }
+}
+
+/* ===== 4D: الأيقونات كمان — مربعات صغيرة مرتفعة، وأيقونة جوّاها بارزة ===== */
+.mw-icon-btn {
+    background: linear-gradient(180deg, #ffffff, #f2f4f9);
+    box-shadow: var(--mw-rim), 0 2px 0 rgba(16, 24, 40, 0.07), 0 9px 16px -9px rgba(16, 24, 40, 0.40);
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mw-icon-btn:active {
+    transform: translateY(1.5px) scale(0.94);
+    box-shadow: var(--mw-rim), 0 1px 0 rgba(16, 24, 40, 0.10);
+}
+html[data-theme='dark'] .mw-icon-btn { background: linear-gradient(180deg, #242b3c, #1a2030); }
+html[data-theme='dark'] .mw-icon-btn.mw-idea-btn { background: linear-gradient(140deg, #e2601a, #f5891f); }
+
+/* مربعات التسجيل الملونة: مرتفعة، والأيقونة جوّاها عاملة زي حجر صغير */
+.mw-reg-seg {
+    box-shadow: var(--mw-rim), 0 2px 0 rgba(16, 24, 40, 0.16), 0 12px 20px -12px rgba(16, 24, 40, 0.60);
+    transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.16s;
+}
+.mw-reg-seg:active {
+    transform: translateY(2px) scale(0.968);
+    box-shadow: var(--mw-rim), 0 1px 0 rgba(16, 24, 40, 0.16);
+    filter: brightness(1.04);
+}
+.mw-reg-ic {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.40), rgba(255, 255, 255, 0.06));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 4px rgba(0, 0, 0, 0.20), 0 4px 8px -4px rgba(0, 0, 0, 0.45);
+}
+
+/* شريط التنقل: أيقونة دايرة مرتفعة، وزرار الإضافة طالع أكتر من الباقي */
+.mw-nav-icon {
+    border-radius: 12px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 8px -4px rgba(16, 24, 40, 0.45);
+    background: linear-gradient(180deg, #ffffff, #f1f3f9);
+    padding: 4px 6px;
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s;
+}
+.mw-nav-item.is-active .mw-nav-icon { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 6px 14px -6px rgba(91, 70, 229, 0.55); }
+.mw-nav-item:active .mw-nav-icon { transform: translateY(1px) scale(0.9); }
+.mw-nav-item.is-add .mw-nav-icon {
+    background: linear-gradient(135deg, #ff9f6b, #ff6f52 55%, #8b5cf6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 3px 0 rgba(120, 60, 160, 0.35), 0 12px 20px -10px rgba(139, 92, 246, 0.75);
+    transform: translateY(-4px);
+}
+.mw-nav-item.is-add:active .mw-nav-icon { transform: translateY(-2px) scale(0.92); }
+html[data-theme='dark'] .mw-nav-icon { background: linear-gradient(180deg, #262d3e, #1b2130); }
+html[data-theme='dark'] .mw-nav-item.is-add .mw-nav-icon { background: linear-gradient(135deg, #ff9f6b, #ff6f52 55%, #8b5cf6); }
+
+/* الشرائح والتابات الصغيرة */
+.mw-chip-row button,
+.mw-sec-tab,
+.mw-pill {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 8px -5px rgba(16, 24, 40, 0.45);
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s;
+}
+.mw-chip-row button:active,
+.mw-sec-tab:active,
+.mw-pill:active { transform: translateY(1px) scale(0.97); }
+
+/* لوجو المنطقة الصغير جنب اسمها في شاشة الدخول */
+.mw-area-chip-logo { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; display: inline-block; vertical-align: -4px; margin-inline-end: 4px; }
+.mw-login .mw-btn { max-width: 100%; }
+
+/* حقول شاشة الدخول بأيقونة جوه الحقل */
+.mw-login-field { position: relative; display: flex; align-items: center; }
+.mw-login-field .mw-input { padding-inline-start: 34px; }
+.mw-login-fi {
+    position: absolute; inset-inline-start: 9px; display: grid; place-items: center;
+    width: 22px; height: 22px; border-radius: 7px; color: #5b46e5;
+    background: linear-gradient(180deg, #f2efff, #e7e2ff);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 5px -2px rgba(91, 70, 229, 0.5);
+    pointer-events: none;
+}

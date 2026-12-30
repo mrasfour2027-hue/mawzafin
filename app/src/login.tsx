@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { Icon } from './icons';
 import type { Ctx } from './store';
 import { dataLayer } from './dataLayer';
-import { registerPerson, deviceLinkClaim, runtime } from './supabaseLayer';
+import { registerPerson, deviceLinkClaim, runtime, areasPublic, saveAreaIfNew } from './supabaseLayer';
 import { nativeVersion } from './push';
 import { Btn, Field } from './ui';
 import logoUrl from './assets/logo.png';
+import { areaLogo } from './areaBrand';
 
 export function LoginScreen({ ctx }: { ctx: Ctx }) {
     const [name, setName] = useState('');
@@ -17,8 +18,22 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
     const [code, setCode] = useState('');
     const [linkBusy, setLinkBusy] = useState(false);
     const [linkError, setLinkError] = useState('');
+    // المنطقة بتتختار هنا مع الاسم والرقم، وبتتحفظ مع الحساب وقت التسجيل
+    const [pick, setPick] = useState('mawzafin');
+    const [places, setPlaces] = useState<{ id: string; label: string }[]>(runtime.areas);
 
     const refusal = runtime.refusal;
+
+    // المناطق من السيرفر عشان أي منطقة جديدة تظهر من غير تحديث للتطبيق
+    React.useEffect(() => {
+        let alive = true;
+        void areasPublic().then((list) => {
+            if (!alive || !list.length) return;
+            setPlaces(list);
+            setPick((current) => (list.some((row) => row.id === current) ? current : list[0].id));
+        });
+        return () => { alive = false; };
+    }, []);
 
     const enter = async () => {
         const value = name.trim();
@@ -35,6 +50,8 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
             setError(runtime.refusal || 'مش قادرين نسجلك دلوقتي. جرّب تاني.');
             return;
         }
+        // المنطقة بتتحفظ مع الحساب: أول مرة بس، والحساب القديم بيفضل على منطقته
+        await saveAreaIfNew(pick);
         ctx.update((state) => ({ ...state, profile: { ...state.profile, name: value } }));
         ctx.toast(`أهلًا ${value}، نورت منطقتنا`);
     };
@@ -61,8 +78,8 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
     return (
         <div className="mw-login">
             <div className="mw-login-card">
-                <img className="mw-login-logo" src={logoUrl} alt="الموظفين" />
-                <h1>الموظفين</h1>
+                <img className="mw-login-logo" src={runtime.appLogo || logoUrl} alt={runtime.appName || "منطقتي"} />
+                <h1>{runtime.appName || "منطقتي"}</h1>
                 <p>دليل وعروض منطقتنا</p>
 
                 {linkMode ? (
@@ -83,18 +100,39 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
                 ) : (
                     <>
                 <Field label="اسمك" hint="الدخول بالاسم بس، من غير باسورد ولا إيميل.">
-                    <input className="mw-input" value={name} placeholder="اكتب اسمك"
-                        aria-label="اسمك" autoFocus
-                        onChange={(event) => setName(event.target.value)}
-                        onKeyDown={(event) => { if (event.key === 'Enter') void enter(); }} />
+                    <div className="mw-login-field">
+                        <span className="mw-login-fi" aria-hidden="true"><Icon name="user" size={16} /></span>
+                        <input className="mw-input" value={name} placeholder="اكتب اسمك"
+                            aria-label="اسمك" autoFocus
+                            onChange={(event) => setName(event.target.value)}
+                            onKeyDown={(event) => { if (event.key === 'Enter') void enter(); }} />
+                    </div>
                 </Field>
 
                 <Field label="رقم موبايلك" hint="مطلوب · بيوصل لصاحب التطبيق لوحده، ومحدش تاني بيشوفه.">
-                    <input className="mw-input" value={phone} placeholder="01xxxxxxxxx"
-                        aria-label="رقم الموبايل" dir="ltr" inputMode="tel"
-                        onChange={(event) => setPhone(event.target.value)}
-                        onKeyDown={(event) => { if (event.key === 'Enter') void enter(); }} />
+                    <div className="mw-login-field">
+                        <span className="mw-login-fi" aria-hidden="true"><Icon name="phone" size={16} /></span>
+                        <input className="mw-input" value={phone} placeholder="01xxxxxxxxx"
+                            aria-label="رقم الموبايل" dir="ltr" inputMode="tel"
+                            onChange={(event) => setPhone(event.target.value)}
+                            onKeyDown={(event) => { if (event.key === 'Enter') void enter(); }} />
+                    </div>
                 </Field>
+
+                {places.length > 1 ? (
+                    <Field label="منطقتك" hint="هتشوف محلات ودردشة وعروض منطقتك بس.">
+                        <div className="mw-row-btns">
+                            {places.map((row) => (
+                                <button key={row.id} type="button"
+                                    className={pick === row.id ? 'mw-btn mw-btn-primary is-small' : 'mw-btn mw-btn-outline is-small'}
+                                    onClick={() => setPick(row.id)}>
+                                    {areaLogo(row.id) ? <img className="mw-area-chip-logo" src={areaLogo(row.id)} alt="" /> : null}
+                                    <span>{row.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </Field>
+                ) : null}
 
                 {error || refusal ? <p className="mw-fail mw-fine">{error || refusal}</p> : null}
 

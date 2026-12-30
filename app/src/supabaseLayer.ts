@@ -25,7 +25,22 @@ const photoByKey: Record<string, string> = {
 };
 const keyByPhoto: Record<string, string> = Object.fromEntries(Object.entries(photoByKey).map(([key, url]) => [url, key]));
 
-export const runtime = { registered: 0, activeNow: 0, online: false, isOwner: false, refusal: '', notice: '', phoneMissing: false };
+export const runtime = {
+    registered: 0, activeNow: 0, online: false, isOwner: false, refusal: '', notice: '', phoneMissing: false,
+    /** منطقة الحساب: 'mawzafin' أو 'khorshid' — السيرفر هو اللي بيحددها */
+    myArea: 'mawzafin',
+    /** المناطق المتاحة، بتيجي من السيرفر عشان أي منطقة جديدة تظهر من غير تحديث */
+    areas: [] as { id: string; label: string; logo?: string }[],
+    /** لوجو التطبيق نفسه واسمه من السيرفر: يتغيّر من غير بيلد */
+    appLogo: '',
+    appName: '',
+    /** اختار منطقته ولا لسه: شاشة الاختيار بتظهر مرة واحدة بس */
+    areaChosen: true,
+    /** تغيير المنطقة مفتوح للحساب ده؟ (صاحب التطبيق دايمًا، وغيره لما المفتاح يتفتح) */
+    canSwitch: false,
+    /** صاحب التطبيق: منطقة بيبص عليها، أو فاضي معناها الكل */
+    viewArea: '',
+};
 
 /**
  * Things the person chose about themselves that the server does not hold:
@@ -531,7 +546,7 @@ export async function fetchNotifications(): Promise<{ items: Notif[]; unread: nu
  */
 export async function fetchAskInbox(): Promise<{ mine: AskThread[]; shop: AskThread[]; admin: AskThread[] }> {
     if (!hasSession) return { mine: [], shop: [], admin: [] };
-    const response = await req('rpc/ask_inbox', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+    const response = await req('rpc/ask_inbox', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }) });
     if (!response.ok) return { mine: [], shop: [], admin: [] };
     const data = await response.json() as { mine?: RawAsk[]; shop?: RawAsk[]; admin?: RawAsk[] };
     const toThreads = (rows: RawAsk[] | undefined): AskThread[] => (rows ?? []).map((row) => ({
@@ -841,7 +856,7 @@ export type InboxItem = { id: string; kind: 'suggestion' | 'complaint'; name: st
 export async function fetchRegistered(): Promise<RegisteredPerson[]> {
     const response = await req('rpc/registered_people', {
         method: 'POST',
-        body: JSON.stringify({ p_token: deviceToken() }),
+        body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }),
     });
     if (!response.ok) throw new Error(`registered -> ${response.status} ${await response.text()}`);
     return await response.json() as RegisteredPerson[];
@@ -899,11 +914,16 @@ async function seedIfEmpty(): Promise<void> {
 
 // ---------- load everything ----------
 async function loadAll(profileName: string): Promise<AppState> {
-    const response = await req('rpc/app_state', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+    // صاحب التطبيق بس هو اللي بيبعت منطقة للعرض (app_state_area)؛ الحساب العادي بيقرا منطقته من غير أي باراميتر
+    const response = runtime.viewArea
+        ? await req('rpc/app_state_area', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }) })
+        : await req('rpc/app_state', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
     if (!response.ok) throw new Error(`app_state -> ${response.status}`);
     const data = await response.json() as {
         stats?: { registered?: number; active_now?: number };
         is_owner?: boolean;
+        my_area?: string;
+        areas?: { id: string; label: string }[];
         follows?: string[];
         my_suggestions?: { id: string; body: string; created_at: string; reply: string | null; replied_at: string | null }[];
         shops?: ShopRow[];
@@ -935,6 +955,8 @@ async function loadAll(profileName: string): Promise<AppState> {
 
     runtime.registered = data.stats?.registered ?? 0;
     runtime.isOwner = Boolean(data.is_owner);
+    runtime.myArea = data.my_area || runtime.myArea;
+    if (Array.isArray(data.areas) && data.areas.length) runtime.areas = data.areas;
     runtime.activeNow = data.stats?.active_now ?? 0;
     runtime.online = true;
 
@@ -1183,7 +1205,7 @@ export async function fetchRegistrations(kind: RegKind): Promise<RegRow[] | null
     try {
         const response = await req('rpc/reg_list', {
             method: 'POST',
-            body: JSON.stringify({ p_token: deviceToken(), p_kind: kind }),
+            body: JSON.stringify({ p_token: deviceToken(), p_kind: kind, p_area: runtime.viewArea }),
         });
         if (!response.ok) return null;
         return await response.json() as RegRow[];
@@ -1288,7 +1310,7 @@ export async function fetchCraftPublic(trade?: string): Promise<CraftRow[] | nul
     try {
         const response = await req('rpc/craft_public', {
             method: 'POST',
-            body: JSON.stringify({ p_trade: trade && trade.length ? trade : null }),
+            body: JSON.stringify({ p_trade: trade && trade.length ? trade : null, p_token: deviceToken() }),
         });
         if (!response.ok) return null;
         return await response.json() as CraftRow[];
@@ -1313,7 +1335,7 @@ export async function submitCraft(name: string, phone: string, trade: string, ar
 /** صاحب التطبيق بس: كل الصنايعية بأرقامهم. أي حد تاني السيرفر بيرفضه. */
 export async function fetchCraftOwnerList(): Promise<RegRow[] | null> {
     try {
-        const response = await req('rpc/craft_list', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+        const response = await req('rpc/craft_list', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }) });
         if (!response.ok) return null;
         return await response.json() as RegRow[];
     } catch {
@@ -1342,7 +1364,7 @@ export type DriverAsk = { id: string; body: string; seen: boolean; created_at: s
 /** قايمة السواقين لأي حد — من غير أرقام موبايل. */
 export async function fetchPublicDrivers(): Promise<PublicDriver[] | null> {
     try {
-        const response = await req('rpc/driver_public', { method: 'POST', body: JSON.stringify({}) });
+        const response = await req('rpc/driver_public', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
         if (!response.ok) return null;
         return await response.json() as PublicDriver[];
     } catch {
@@ -1371,7 +1393,7 @@ export async function sendDriverAsk(registrationId: string, body: string): Promi
 /** صاحب التطبيق بس: طلبات السواقين. */
 export async function fetchDriverInbox(): Promise<DriverAsk[] | null> {
     try {
-        const response = await req('rpc/driver_inbox', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+        const response = await req('rpc/driver_inbox', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }) });
         if (!response.ok) return null;
         return await response.json() as DriverAsk[];
     } catch {
@@ -1392,7 +1414,7 @@ export type PublicListing = { id: string; name: string; kind: string; space: str
 /** إعلانات السماسرة (ببيع) لأي حد — من غير أرقام موبايل. */
 export async function fetchBrokerListings(): Promise<PublicListing[] | null> {
     try {
-        const response = await req('rpc/broker_public', { method: 'POST', body: JSON.stringify({}) });
+        const response = await req('rpc/broker_public', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
         if (!response.ok) return null;
         return await response.json() as PublicListing[];
     } catch {
@@ -1446,7 +1468,7 @@ export async function rateReg(regId: string, stars: number): Promise<{ average: 
 /** كل التسجيلات لأي حد — من غير أرقام موبايل. */
 export async function fetchPublicRows(): Promise<PublicRow[] | null> {
     try {
-        const response = await req('rpc/reg_public', { method: 'POST', body: JSON.stringify({}) });
+        const response = await req('rpc/reg_public', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
         if (!response.ok) return null;
         return await response.json() as PublicRow[];
     } catch {
@@ -1781,6 +1803,65 @@ export function refreshNow(): void {
     } catch {
         // a screen that throws must not stop the caller
     }
+}
+
+/**
+ * المنطقة: السيرفر بيرجع منطقة الحساب وهل اختارها قبل كده ولا لسه.
+ * الشاشة اللي بتظهر أول مرة بتسأل الدالة دي، مش الحالة الكبيرة، عشان الاختيار يبان فورًا.
+ */
+export async function areaGet(): Promise<{ area: string; chosen: boolean; canSwitch: boolean; areas: { id: string; label: string }[] }> {
+    const response = await req('rpc/area_get', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+    if (!response.ok) throw new Error(`area_get -> ${response.status}`);
+    const data = await response.json() as { area?: string; chosen?: boolean; can_switch?: boolean; areas?: { id: string; label: string }[] };
+    runtime.myArea = data.area || runtime.myArea;
+    runtime.areaChosen = Boolean(data.chosen);
+    runtime.canSwitch = Boolean(data.can_switch);
+    if (Array.isArray(data.areas) && data.areas.length) runtime.areas = data.areas;
+    return { area: runtime.myArea, chosen: runtime.areaChosen, canSwitch: runtime.canSwitch, areas: runtime.areas };
+}
+
+/** المناطق المتاحة للعرض في شاشة الدخول قبل التسجيل (مفيش أي بيانات حساب). */
+export async function areasPublic(): Promise<{ id: string; label: string }[]> {
+    try {
+        const response = await req('rpc/areas_public', { method: 'POST', body: '{}' });
+        if (!response.ok) return runtime.areas;
+        const data = await response.json() as { id?: string; label?: string; logo?: string }[] | { areas?: { id: string; label: string; logo?: string }[]; brand?: { name?: string; logo?: string } };
+        const list = Array.isArray(data) ? data : (data.areas ?? []);
+        if (!Array.isArray(data) && data.brand) {
+            runtime.appLogo = data.brand.logo ? String(data.brand.logo) : '';
+            runtime.appName = data.brand.name ? String(data.brand.name) : '';
+        }
+        const clean = list.filter((row) => row && row.id && row.label).map((row) => ({ id: String(row.id), label: String(row.label), logo: row.logo ? String(row.logo) : '' }));
+        if (clean.length) runtime.areas = clean;
+        return clean;
+    } catch {
+        return runtime.areas;
+    }
+}
+
+/**
+ * التسجيل: المنطقة بتتحفظ مع الحساب أول مرة بس.
+ * حساب قديم اختار قبل كده مش بيتغيّر بالاختيار اللي في شاشة الدخول.
+ */
+export async function saveAreaIfNew(area: string): Promise<void> {
+    if (!area) return;
+    try {
+        const info = await areaGet();
+        if (info.chosen) return;
+        await areaSet(area);
+    } catch {
+        // التسجيل نفسه نجح؛ اختيار المنطقة مايوقفوش
+    }
+}
+
+/** اختيار المنطقة (أول مرة أو تغيير بعدين). السيرفر بيرفض أي منطقة مش موجودة. */
+export async function areaSet(area: string): Promise<void> {
+    const response = await req('rpc/area_set', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: area }) });
+    if (!response.ok) throw new Error(`area_set -> ${response.status} ${await response.text()}`);
+    runtime.myArea = area;
+    runtime.areaChosen = true;
+    // الحالة كلها اتغيّرت (المحلات والدردشة والعروض)، فنعيد قراءتها كلها
+    refreshNow();
 }
 
 // ---------- the hook the app uses ----------
@@ -2464,7 +2545,7 @@ export async function openDmWithPerson(personId: string): Promise<string> {
 
 export async function fetchOnlinePeople(): Promise<OnlinePerson[] | null> {
     try {
-        const response = await req('rpc/online_people', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
+        const response = await req('rpc/online_people', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }) });
         if (!response.ok) return null;
         const data = await response.json() as OnlinePerson[];
         return Array.isArray(data) ? data : [];
