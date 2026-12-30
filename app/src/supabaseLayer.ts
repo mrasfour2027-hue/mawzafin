@@ -25,17 +25,7 @@ const photoByKey: Record<string, string> = {
 };
 const keyByPhoto: Record<string, string> = Object.fromEntries(Object.entries(photoByKey).map(([key, url]) => [url, key]));
 
-export const runtime = {
-    registered: 0, activeNow: 0, online: false, isOwner: false, refusal: '', notice: '', phoneMissing: false,
-    /** منطقة الحساب: 'mawzafin' أو 'khorshid' — السيرفر هو اللي بيحددها */
-    myArea: 'mawzafin',
-    /** المناطق المتاحة، بتيجي من السيرفر عشان أي منطقة جديدة تظهر من غير تحديث */
-    areas: [] as { id: string; label: string }[],
-    /** اختار منطقته ولا لسه: شاشة الاختيار بتظهر مرة واحدة بس */
-    areaChosen: true,
-    /** صاحب التطبيق: منطقة بيبص عليها، أو فاضي معناها الكل */
-    viewArea: '',
-};
+export const runtime = { registered: 0, activeNow: 0, online: false, isOwner: false, refusal: '', notice: '', phoneMissing: false };
 
 /**
  * Things the person chose about themselves that the server does not hold:
@@ -909,13 +899,11 @@ async function seedIfEmpty(): Promise<void> {
 
 // ---------- load everything ----------
 async function loadAll(profileName: string): Promise<AppState> {
-    const response = await req('rpc/app_state', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea || null }) });
+    const response = await req('rpc/app_state', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
     if (!response.ok) throw new Error(`app_state -> ${response.status}`);
     const data = await response.json() as {
         stats?: { registered?: number; active_now?: number };
         is_owner?: boolean;
-        my_area?: string;
-        areas?: { id: string; label: string }[];
         follows?: string[];
         my_suggestions?: { id: string; body: string; created_at: string; reply: string | null; replied_at: string | null }[];
         shops?: ShopRow[];
@@ -947,8 +935,6 @@ async function loadAll(profileName: string): Promise<AppState> {
 
     runtime.registered = data.stats?.registered ?? 0;
     runtime.isOwner = Boolean(data.is_owner);
-    runtime.myArea = data.my_area || runtime.myArea;
-    if (Array.isArray(data.areas) && data.areas.length) runtime.areas = data.areas;
     runtime.activeNow = data.stats?.active_now ?? 0;
     runtime.online = true;
 
@@ -1795,30 +1781,6 @@ export function refreshNow(): void {
     } catch {
         // a screen that throws must not stop the caller
     }
-}
-
-/**
- * المنطقة: السيرفر بيرجع منطقة الحساب وهل اختارها قبل كده ولا لسه.
- * الشاشة اللي بتظهر أول مرة بتسأل الدالة دي، مش الحالة الكبيرة، عشان الاختيار يبان فورًا.
- */
-export async function areaGet(): Promise<{ area: string; chosen: boolean; areas: { id: string; label: string }[] }> {
-    const response = await req('rpc/area_get', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
-    if (!response.ok) throw new Error(`area_get -> ${response.status}`);
-    const data = await response.json() as { area?: string; chosen?: boolean; areas?: { id: string; label: string }[] };
-    runtime.myArea = data.area || runtime.myArea;
-    runtime.areaChosen = Boolean(data.chosen);
-    if (Array.isArray(data.areas) && data.areas.length) runtime.areas = data.areas;
-    return { area: runtime.myArea, chosen: runtime.areaChosen, areas: runtime.areas };
-}
-
-/** اختيار المنطقة (أول مرة أو تغيير بعدين). السيرفر بيرفض أي منطقة مش موجودة. */
-export async function areaSet(area: string): Promise<void> {
-    const response = await req('rpc/area_set', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: area }) });
-    if (!response.ok) throw new Error(`area_set -> ${response.status} ${await response.text()}`);
-    runtime.myArea = area;
-    runtime.areaChosen = true;
-    // الحالة كلها اتغيّرت (المحلات والدردشة والعروض)، فنعيد قراءتها كلها
-    refreshNow();
 }
 
 // ---------- the hook the app uses ----------

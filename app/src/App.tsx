@@ -26,7 +26,7 @@ import { RequestsScreen } from './requests';
 import { BrokerRegisterScreen, CraftRegisterScreen, DriverInboxScreen, DriverRegisterScreen, MyRegsScreen, OwnerRegsScreen, TeacherRegisterScreen, MyAsksScreen } from './registrations';
 import { LoginScreen } from './login';
 import { dataLayer } from './dataLayer';
-import { runtime, sync, subscribeSync, flushOutbox, markNotificationsSeen, registerPush, pushNote, fetchInbox, fetchAskInbox, reportBuild, areaGet, areaSet, refreshNow } from './supabaseLayer';
+import { runtime, sync, subscribeSync, flushOutbox, markNotificationsSeen, registerPush, pushNote, fetchInbox, fetchAskInbox, reportBuild } from './supabaseLayer';
 import { askNotifications, nativePushError, nativePushToken, nativeVersion, notificationsAllowed, openNotificationSettings, pushSupported } from './push';
 import { OwnerPanel, OwnerStrip } from './owner';
 import { closeAllPanels } from './panels';
@@ -50,13 +50,6 @@ const navItems: { id: Screen; label: string; icon: IconName }[] = [
 ];
 
 const screens: Screen[] = ['home', 'offers', 'market', 'add', 'chat', 'account', 'shop', 'complaints', 'suggestions', 'requests', 'regdriver', 'regteacher', 'regbroker', 'regcraft', 'regs', 'myregs', 'driverasks', 'myasks', 'ideas', 'ownerasks', 'allchats', 'prices', 'person', 'personchat', 'dm', 'inbox', 'cases', 'support'];
-
-/** اسم المنطقة اللي على الشاشة: من السيرفر، ولو لسه ماجاش بنرجع للافتراضي */
-function areaLabel(id: string): string {
-    const found = runtime.areas.find((item) => item.id === id);
-    if (found) return found.label;
-    return id === 'khorshid' ? 'خورشيد' : 'حي الموظفين';
-}
 
 function startScreen(): { screen: Screen; shopId: string | null } {
     const candidates: string[] = [];
@@ -143,8 +136,6 @@ export function App() {
     const [toast, setToast] = useState('');
     const [ownerOpen, setOwnerOpen] = useState(false);
     const [headerPanel, setHeaderPanel] = useState<'notifs' | 'area' | null>(null);
-    // شاشة اختيار المنطقة: بتظهر مرة واحدة للحساب، وبعدها من زرار «منطقتنا» في الهيدر
-    const [areaPick, setAreaPick] = useState(false);
     // عدّاد «رسايلي»: الرسايل الخاصة اللي لسه حد مفتحهاش. الباقي على الجرس.
     const [inboxUnread, setInboxUnread] = useState(0);
     // كارت صاحب المحل فوق الرئيسية: عدد رسايل العملاء اللي لسه مقروءتش في محله هو بس
@@ -258,27 +249,6 @@ export function App() {
         closeAllPanels();
     };
 
-    /** اختيار المنطقة: بيتحفظ على السيرفر، وبعده الحالة كلها بتتقرا من جديد */
-    const pickArea = (id: string) => {
-        setAreaPick(false);
-        areaSet(id)
-            .then(() => setToast('منطقتك اتحفظت'))
-            .catch(() => setToast('مش عارفين نحفظ المنطقة دلوقتي، جرّب تاني'));
-    };
-
-    /** قفل شاشة الاختيار من غير تغيير: المنطقة اللي هو فيها تتسجل إنه شافها */
-    const keepArea = () => {
-        setAreaPick(false);
-        void areaSet(runtime.myArea).catch(() => undefined);
-    };
-
-    /** صاحب التطبيق: يبص على منطقة واحدة لوحده، أو على الكل */
-    const viewArea = (id: string) => {
-        runtime.viewArea = id;
-        setHeaderPanel(null);
-        refreshNow();
-    };
-
     /** شاشة جديدة فوق اللي احنا فيها — الرجوع بيرجع للشاشة دي زي ما هي. */
     const go = (next: Screen, id?: string) => {
         const sid = id ?? null;
@@ -369,17 +339,6 @@ export function App() {
     useEffect(() => {
         if (!state.profile.name) return;
         void reportBuild();
-    }, [state.profile.name]);
-
-    // المنطقة: أول مرة بس بنسأل الحساب هو في أنهي منطقة، وبعد كده الاختيار محفوظ على السيرفر
-    useEffect(() => {
-        if (!state.profile.name) return;
-        let alive = true;
-        void areaGet().then((info) => {
-            if (!alive) return;
-            if (!info.chosen) setAreaPick(true);
-        }).catch(() => undefined);
-        return () => { alive = false; };
     }, [state.profile.name]);
 
     // صندوق الرسايل: عدّاد صغير بيتحدّث وهو مفتوح، عشان الرسالة الخاصة تبان من غير ما تفتح الشاشة
@@ -632,7 +591,7 @@ export function App() {
                                 <span className="mw-head-word">الموظفين</span>
                                 {state.profile.name ? <span className="mw-user-chip">{state.profile.name}</span> : null}
                             </h1>
-                            <p>{runtime.myArea === 'mawzafin' ? 'منطقة الموظفين' : areaLabel(runtime.myArea)}</p>
+                            <p>منطقة الموظفين</p>
                         </div>
                         <button type="button" className="mw-icon-btn mw-idea-btn" aria-label="اقتراحات للتطبيق"
                             onClick={() => go('ideas')}>
@@ -751,39 +710,8 @@ export function App() {
 
                 {headerPanel === 'area' ? (
                     <div className="mw-screen-pad">
-                        <Panel title={`منطقة ${areaLabel(runtime.myArea)}`} subtitle={`${area.city} - ${runtime.activeNow} جار نشط في الدردشة`} onClose={() => setHeaderPanel(null)}>
+                        <Panel title={`منطقة ${area.name}`} subtitle={`${area.city} - ${runtime.activeNow} جار نشط في الدردشة`} onClose={() => setHeaderPanel(null)}>
                             <p className="mw-note">{shops.length} محل مسجل في الدليل. البلاغات بتوصل لمشرفي منطقتنا، وبيتم مراجعتها.</p>
-                            <div className="mw-row-btns">
-                                <Btn variant="soft" small icon="pin" onClick={() => { setHeaderPanel(null); setAreaPick(true); }}>غيّر منطقتي</Btn>
-                            </div>
-                            {runtime.isOwner ? (
-                                <>
-                                    <p className="mw-note mw-fine">إنت صاحب التطبيق، فبتشوف كل المناطق. اختار منطقة عشان تبص على اللي فيها لوحدها.</p>
-                                    <div className="mw-row-btns">
-                                        <Btn variant={runtime.viewArea ? 'outline' : 'primary'} small onClick={() => viewArea('')}>الكل</Btn>
-                                        {runtime.areas.map((item) => (
-                                            <Btn key={item.id} variant={runtime.viewArea === item.id ? 'primary' : 'outline'} small onClick={() => viewArea(item.id)}>{item.label}</Btn>
-                                        ))}
-                                    </div>
-                                </>
-                            ) : null}
-                        </Panel>
-                    </div>
-                ) : null}
-
-                {areaPick ? (
-                    <div className="mw-screen-pad">
-                        <Panel title="إنت في أنهي منطقة؟" subtitle="هتشوف محلات ودردشة وعروض منطقتك بس، وتقدر تغيّرها بعدين من هنا." onClose={keepArea}>
-                            <ul className="mw-list">
-                                {runtime.areas.map((item) => (
-                                    <li key={item.id}>
-                                        <button type="button" className={runtime.myArea === item.id ? 'mw-notif is-unread' : 'mw-notif'} onClick={() => pickArea(item.id)}>
-                                            <b>{item.label}</b>
-                                            <span className="mw-muted">{item.id === 'mawzafin' ? 'المنطقة الافتراضية' : 'منطقة تانية جوه نفس التطبيق'}</span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
                         </Panel>
                     </div>
                 ) : null}
