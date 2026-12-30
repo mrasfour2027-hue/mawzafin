@@ -269,9 +269,9 @@ function refuseByReason(reason: string): boolean {
     return false;
 }
 
-async function ensurePerson(name: string, create: boolean, phone?: string): Promise<boolean> {
+async function ensurePerson(name: string, create: boolean, phone?: string, phoneOnly = false): Promise<boolean> {
     const trimmed = name.trim();
-    if (!trimmed) return hasSession;
+    if (!trimmed && !phoneOnly) return hasSession;
     let response: Response;
     try {
         response = await req('rpc/sign_in_v2', {
@@ -1772,6 +1772,16 @@ export async function registerPerson(name: string, phone: string): Promise<boole
     return ensurePerson(name, true, phone);
 }
 
+/** دخول حساب قديم برقم الموبايل بس (من غير اسم) — الحساب لازم يكون موجود فعلًا ومش بيتعمل حساب جديد. */
+export async function signInExistingPhone(phone: string): Promise<boolean> {
+    return ensurePerson('', false, phone, true);
+}
+
+/** اسم صاحب الحساب اللي السيرفر رجّعه في آخر دخول. */
+export function myName(): string {
+    return personName;
+}
+
 /** اللي سجلوا قبل ما الرقم يبقى مطلوب: بيحطوا رقمهم مرة واحدة من الشاشة اللي بتظهرلهم. */
 export async function saveMyPhone(phone: string): Promise<boolean> {
     try {
@@ -1838,6 +1848,18 @@ export async function areasPublic(): Promise<{ id: string; label: string }[]> {
         return clean;
     } catch {
         return runtime.areas;
+    }
+}
+
+/** فحص قبل الدخول: هل الرقم ده عليه حساب قديم؟ بيرجّع أول اسم بس، من غير أي بيانات تانية. */
+export async function phoneCheck(phone: string): Promise<{ exists: boolean; name: string }> {
+    try {
+        const response = await req('rpc/phone_check', { method: 'POST', body: JSON.stringify({ p_phone: phone }) });
+        if (!response.ok) return { exists: false, name: '' };
+        const data = await response.json() as { exists?: boolean; name?: string };
+        return { exists: data?.exists === true, name: typeof data?.name === 'string' ? data.name : '' };
+    } catch {
+        return { exists: false, name: '' };
     }
 }
 

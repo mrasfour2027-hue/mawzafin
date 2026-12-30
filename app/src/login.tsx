@@ -1,18 +1,30 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
 import type { Ctx } from './store';
 import { dataLayer } from './dataLayer';
-import { registerPerson, deviceLinkClaim, runtime, areasPublic, saveAreaIfNew } from './supabaseLayer';
+import { registerPerson, signInExistingPhone, phoneCheck, myName, deviceLinkClaim, runtime, areasPublic, saveAreaIfNew } from './supabaseLayer';
 import { nativeVersion } from './push';
 import { Btn, Field } from './ui';
 import logoUrl from './assets/logo.png';
 import { areaLogo } from './areaBrand';
+
+const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+function phoneDigits(raw: string): string {
+    return (raw || '')
+        .replace(/[٠-٩]/g, (digit) => String(ARABIC_DIGITS.indexOf(digit)))
+        .replace(/[۰-۹]/g, (digit) => String(PERSIAN_DIGITS.indexOf(digit)))
+        .replace(/[^0-9]/g, '');
+}
 
 export function LoginScreen({ ctx }: { ctx: Ctx }) {
     const [name, setName] = useState('');
     const [phone, setPhone] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    // الرقم لو عليه حساب قديم: بنعرض ترحيب ونخفي الاسم واختيار المنطقة، والدخول بيبقى على طول
+    const [known, setKnown] = useState<{ name: string } | null>(null);
+    const checkSeq = useRef(0);
     // جهاز تاني داخل بالفعل: بيدّي كود من ٦ أرقام، والجهاز ده بيكتبه وبيبقى نفس الحساب
     const [linkMode, setLinkMode] = useState(false);
     const [code, setCode] = useState('');
@@ -35,25 +47,54 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
         return () => { alive = false; };
     }, []);
 
+    // فحص الرقم وهو بيتكتب: لو عليه حساب قديم نرجّع شاشة «أهلاً بيك تاني» بدل شكل التسجيل
+    useEffect(() => {
+        if (linkMode) return;
+        const digits = phoneDigits(phone);
+        const seq = ++checkSeq.current;
+        if (digits.length < 10) {
+            setKnown(null);
+            return;
+        }
+        const timer = window.setTimeout(() => {
+            void phoneCheck(phone).then((found) => {
+                if (seq !== checkSeq.current) return;
+                setKnown(found.exists ? { name: found.name } : null);
+            }).catch(() => {
+                if (seq !== checkSeq.current) return;
+                setKnown(null);
+            });
+        }, 450);
+        return () => { window.clearTimeout(timer); };
+    }, [phone, linkMode]);
+
     const enter = async () => {
         const value = name.trim();
-        if (!value || busy) return;
-        if (phone.replace(/[^0-9]/g, '').length < 10) {
+        if (busy) return;
+        if (phoneDigits(phone).length < 10) {
             setError('اكتب رقم موبايلك كامل — ١١ رقم يبدأ بـ 010 أو 011 أو 012 أو 015.');
             return;
         }
+        if (!known && !value) return;
         setBusy(true);
         setError('');
-        const ok = await registerPerson(value, phone);
+        const ok = known ? await signInExistingPhone(phone) : await registerPerson(value, phone);
         setBusy(false);
         if (!ok) {
+            if (known) {
+                // الحساب مش موجود بالرقم ده دلوقتي: نرجّعه لشاشة التسجيل العادية
+                setKnown(null);
+                setError('مش لاقيناك بالرقم ده دلوقتي. اكتب اسمك وجرّب تاني، أو اتأكد من الرقم.');
+                return;
+            }
             setError(runtime.refusal || 'مش قادرين نسجلك دلوقتي. جرّب تاني.');
             return;
         }
-        // المنطقة بتتحفظ مع الحساب: أول مرة بس، والحساب القديم بيفضل على منطقته
-        await saveAreaIfNew(pick);
-        ctx.update((state) => ({ ...state, profile: { ...state.profile, name: value } }));
-        ctx.toast(`أهلًا ${value}، نورت منطقتنا`);
+        // الحساب القديم بيرجع بمنطقته زي ما هي؛ اختيار المنطقة للتسجيل الجديد بس
+        if (!known) await saveAreaIfNew(pick);
+        const finalName = myName() || (known ? known.name : value);
+        ctx.update((state) => ({ ...state, profile: { ...state.profile, name: finalName } }));
+        ctx.toast(known ? `أهلًا بيك تاني يا ${finalName} 👋` : `أهلًا ${finalName}، نورت منطقتنا`);
     };
 
     const linkDevice = async () => {
@@ -99,15 +140,17 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
                     </>
                 ) : (
                     <>
-                <Field label="اسمك" hint="لو عندك حساب قديم، اكتب نفس الاسم والرقم اللي سجلت بيهم — هتدخل على حسابك، مش هيتعمل حساب جديد.">
-                    <div className="mw-login-field">
-                        <span className="mw-login-fi" aria-hidden="true"><Icon name="user" size={16} /></span>
-                        <input className="mw-input" value={name} placeholder="اكتب اسمك"
-                            aria-label="اسمك" autoFocus
-                            onChange={(event) => setName(event.target.value)}
-                            onKeyDown={(event) => { if (event.key === 'Enter') void enter(); }} />
-                    </div>
-                </Field>
+                {!known ? (
+                    <Field label="اسمك" hint="لو عندك حساب قديم، اكتب نفس الاسم والرقم اللي سجلت بيهم — هتدخل على حسابك، مش هيتعمل حساب جديد.">
+                        <div className="mw-login-field">
+                            <span className="mw-login-fi" aria-hidden="true"><Icon name="user" size={16} /></span>
+                            <input className="mw-input" value={name} placeholder="اكتب اسمك"
+                                aria-label="اسمك" autoFocus
+                                onChange={(event) => setName(event.target.value)}
+                                onKeyDown={(event) => { if (event.key === 'Enter') void enter(); }} />
+                        </div>
+                    </Field>
+                ) : null}
 
                 <Field label="رقم موبايلك" hint="مطلوب · بيوصل لصاحب التطبيق لوحده، ومحدش تاني بيشوفه.">
                     <div className="mw-login-field">
@@ -119,7 +162,13 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
                     </div>
                 </Field>
 
-                {places.length > 1 ? (
+                {!known ? (
+                    <p className="mw-note mw-fine" style={{ textAlign: 'right', margin: '0 0 10px' }}>
+                        عملت تحديث من النسخة القديمة؟ اكتب اسمك ورقم موبايلك وهترجع لحسابك على طول — مش تسجيل جديد
+                    </p>
+                ) : null}
+
+                {!known && places.length > 1 ? (
                     <Field label="منطقتك" hint="هتشوف محلات ودردشة وعروض منطقتك بس.">
                         <div className="mw-row-btns">
                             {places.map((row) => (
@@ -134,9 +183,20 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
                     </Field>
                 ) : null}
 
+                {known ? (
+                    <div className="mw-success" style={{ textAlign: 'right', alignItems: 'center' }}>
+                        <div>
+                            <b>أهلاً بيك تاني{known.name ? ` يا ${known.name}` : ''} 👋</b>
+                            <p>حسابك موجود، هترجع لحسابك على طول</p>
+                        </div>
+                    </div>
+                ) : null}
+
                 {error || refusal ? <p className="mw-fail mw-fine">{error || refusal}</p> : null}
 
-                <Btn full onClick={() => { void enter(); }} icon="check" disabled={!name.trim() || !phone.trim() || busy}>{busy ? 'بنسجلك…' : 'دخول'}</Btn>
+                <Btn full onClick={() => { void enter(); }} icon="check" disabled={(!known && !name.trim()) || !phone.trim() || busy}>
+                    {busy ? (known ? 'بندخلك…' : 'بنسجلك…') : known ? 'دخول لحسابي' : 'دخول'}
+                </Btn>
 
                 <Btn variant="ghost" small full icon="key" onClick={() => { setLinkMode(true); setError(''); }}>عندك كود من جهاز تاني؟ اربط الجهاز ده</Btn>
 
