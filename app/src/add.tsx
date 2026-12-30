@@ -201,7 +201,7 @@ export function AddScreen({ ctx }: { ctx: Ctx }) {
                             ))}
                         </div>
                     </div>
-                    <Field label="العنوان"><TextInput value={address} onChange={(value) => { setAddress(value); setShopError(''); }} placeholder="شارع، الموظفين" /></Field>
+                    <Field label="العنوان"><TextInput value={address} onChange={(value) => { setAddress(value); setShopError(''); }} placeholder="اسم الشارع أو علامة مميزة" /></Field>
                     {shopError ? <p className="mw-field-hint" style={{ color: '#e5484d', fontWeight: 600 }}>{shopError}</p> : null}
                     <Field label="المواعيد"><TextInput value={hours} onChange={setHours} placeholder="09:00 ص - 11:00 م" /></Field>
                     <Field label="رقم التليفون" hint="اختياري"><TextInput value={phone} onChange={setPhone} placeholder="01xxxxxxxxx" /></Field>
