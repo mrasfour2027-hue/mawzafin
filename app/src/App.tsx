@@ -139,6 +139,7 @@ export function App() {
     const [toast, setToast] = useState('');
     const [ownerOpen, setOwnerOpen] = useState(false);
     const [headerPanel, setHeaderPanel] = useState<'notifs' | 'area' | null>(null);
+    const [areaSwitch, setAreaSwitch] = useState(false);
     // شاشة اختيار المنطقة: بتظهر مرة واحدة للحساب، وبعدها من زرار «منطقتنا» في الهيدر
     const [areaPick, setAreaPick] = useState(false);
     // عدّاد «رسايلي»: الرسايل الخاصة اللي لسه حد مفتحهاش. الباقي على الجرس.
@@ -257,10 +258,14 @@ export function App() {
     /** اختيار المنطقة: بيتحفظ على السيرفر، وبعده الحالة كلها بتتقرا من جديد */
     const pickArea = (id: string) => {
         setAreaPick(false);
+        const label = areaLabel(id);
         areaSet(id)
-            .then(() => setToast('منطقتك اتحفظت'))
-            .catch(() => setToast('مش عارفين نحفظ المنطقة دلوقتي، جرّب تاني'));
+            .then(() => setToast(`بقيت في ${label}`))
+            .catch(() => setToast('مش عارفين ننقلك دلوقتي، جرّب تاني'));
     };
+
+    /** المنطقتين اللي الحساب العادي بيتنقل بينهم — خورشيد مش من ضمنهم */
+    const switchList = runtime.areas.filter((item) => item.id === 'mawzafin' || item.id === 'sakina');
 
     /** قفل شاشة الاختيار من غير تغيير: المنطقة اللي هو فيها تتسجل إنه شافها */
     const keepArea = () => {
@@ -633,8 +638,15 @@ export function App() {
                 {mainTab ? (
                     <header className="mw-head">
                         <img className="mw-brand-logo" src={areaLogo(shownArea) || runtime.appLogo || logoUrl} alt={areaLabel(shownArea)} />
-                        <button type="button" className="mw-icon-btn" aria-label="منطقتنا"
-                            onClick={() => setHeaderPanel(headerPanel === 'area' ? null : 'area')}>
+                        <button type="button" className="mw-icon-btn mw-area-btn" aria-label={`المنطقة: ${areaLabel(shownArea)} — دوس تغيّرها`}
+                            onClick={() => {
+                                if (!runtime.isOwner && runtime.canSwitch) {
+                                    setHeaderPanel(null);
+                                    setAreaSwitch(true);
+                                } else {
+                                    setHeaderPanel(headerPanel === 'area' ? null : 'area');
+                                }
+                            }}>
                             <Icon name="pin" size={21} />
                         </button>
                         <div className="mw-head-title">
@@ -766,7 +778,7 @@ export function App() {
                             <p className="mw-note">{shops.length} محل مسجل في الدليل. البلاغات بتوصل لمشرفي منطقتنا، وبيتم مراجعتها.</p>
                             {!runtime.isOwner && runtime.canSwitch ? (
                                 <div className="mw-row-btns">
-                                    <Btn variant="soft" small icon="pin" onClick={() => { setHeaderPanel(null); setAreaPick(true); }}>غيّر منطقتي</Btn>
+                                    <Btn variant="soft" small icon="pin" onClick={() => { setHeaderPanel(null); setAreaSwitch(true); }}>غيّر منطقتي</Btn>
                                 </div>
                             ) : null}
                             {runtime.isOwner ? (
@@ -780,6 +792,25 @@ export function App() {
                                     </div>
                                 </>
                             ) : null}
+                        </Panel>
+                    </div>
+                ) : null}
+
+                {areaSwitch ? (
+                    <div className="mw-screen-pad">
+                        <Panel title="غيّر المنطقة" subtitle="بتنقل بين منطقة الموظفين وسكينة. في اللي تختارها تقدر تتفرج وتطلب وتكتب وتنشر زي منطقتك." onClose={() => setAreaSwitch(false)}>
+                            <ul className="mw-list">
+                                {switchList.map((item) => (
+                                    <li key={item.id}>
+                                        <button type="button" className={runtime.myArea === item.id ? 'mw-notif is-unread' : 'mw-notif'}
+                                            onClick={() => { setAreaSwitch(false); pickArea(item.id); }}>
+                                            <b>{item.label}</b>
+                                            <span className="mw-muted">{runtime.myArea === item.id ? 'إنت هنا دلوقتي' : 'انقلني هنا'}</span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="mw-note mw-fine">النقل بيتحفظ على حسابك، وترجع لأي منطقة منهم وقت ما تحب.</p>
                         </Panel>
                     </div>
                 ) : null}

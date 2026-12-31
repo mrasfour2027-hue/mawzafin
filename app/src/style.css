@@ -1884,3 +1884,23 @@ html[data-theme='dark'] .mw-nav-item.is-add .mw-nav-icon { background: linear-gr
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 5px -2px rgba(91, 70, 229, 0.5);
     pointer-events: none;
 }
+
+/* ===== زرار المنطقة في الهيدر: باين لوحده، وعليه لمعة خفيفة بتتنفس عشان الناس تعرف إنه بيتدوس ===== */
+.mw-icon-btn.mw-area-btn {
+    width: 34px; height: 34px; flex: 0 0 34px; border-radius: 11px;
+    background: linear-gradient(160deg, #ffffff, #eaf1ff);
+    border: 1px solid #c9daff;
+    color: #2f6bff;
+    box-shadow: var(--mw-rim), 0 2px 0 rgba(16, 24, 40, 0.07), 0 10px 18px -10px rgba(47, 107, 255, 0.55);
+    animation: mw-area-glow 2.8s ease-in-out infinite;
+}
+.mw-icon-btn.mw-area-btn::after {
+    content: ''; position: absolute; inset: -4px; border-radius: 14px;
+    border: 1px solid rgba(47, 107, 255, 0.30); pointer-events: none;
+}
+@keyframes mw-area-glow {
+    0%, 100% { box-shadow: var(--mw-rim), 0 2px 0 rgba(16, 24, 40, 0.07), 0 10px 18px -10px rgba(47, 107, 255, 0.50), 0 0 0 0 rgba(47, 107, 255, 0.30); }
+    50% { box-shadow: var(--mw-rim), 0 2px 0 rgba(16, 24, 40, 0.07), 0 10px 18px -10px rgba(47, 107, 255, 0.68), 0 0 0 5px rgba(47, 107, 255, 0.12); }
+}
+html[data-theme='dark'] .mw-icon-btn.mw-area-btn { background: linear-gradient(160deg, #22314f, #1a2338); border-color: #35507e; color: #9dc0ff; }
+@media (prefers-reduced-motion: reduce) { .mw-icon-btn.mw-area-btn { animation: none; } }
