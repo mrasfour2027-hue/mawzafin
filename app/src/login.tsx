@@ -41,8 +41,11 @@ export function LoginScreen({ ctx }: { ctx: Ctx }) {
         let alive = true;
         void areasPublic().then((list) => {
             if (!alive || !list.length) return;
-            setPlaces(list);
-            setPick((current) => (list.some((row) => row.id === current) ? current : list[0].id));
+            // خورشيد منعزلة: مش بتظهر في أي اختيار، واللي فيها بيفضل فيها
+            const shown = list.filter((row) => row.id !== 'khorshid');
+            const final = shown.length ? shown : list;
+            setPlaces(final);
+            setPick((current) => (final.some((row) => row.id === current) ? current : final[0].id));
         });
         return () => { alive = false; };
     }, []);
