@@ -1756,6 +1756,21 @@ export type PersonPage = {
     shops: number; ads: number; asks: number; reviews: number; rides: number; regs: number; reports: number;
 };
 
+/** عنصر واحد من نشاط الشخص: محل، إعلان، طلب، تقييم، مشوار، أو تسجيل. */
+export type PersonItem = { id: string; title: string; sub: string; at: string; shop?: string };
+
+/** اللي ورا رقم في كارت «النشاط» — لصاحب التطبيق بس، والسيرفر بيرفض غير كده. */
+export async function fetchPersonItems(person: string, kind: string): Promise<PersonItem[] | null> {
+    try {
+        const response = await req('rpc/owner_person_items', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_person: person, p_kind: kind }) });
+        if (!response.ok) return null;
+        const rows = await response.json();
+        return Array.isArray(rows) ? rows as PersonItem[] : [];
+    } catch {
+        return null;
+    }
+}
+
 export async function fetchPersonPage(id: string): Promise<PersonPage | null> {
     try {
         const response = await req('rpc/owner_person', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_person: id }) });

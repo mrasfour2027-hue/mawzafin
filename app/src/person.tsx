@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import type { Ctx } from './store';
-import { fetchPersonPage, type PersonPage } from './supabaseLayer';
+import { fetchPersonItems, fetchPersonPage, type PersonItem, type PersonPage } from './supabaseLayer';
 
 /** 2026-12-22T14:12:31+00:00 → 22/12/2026 */
 function day(value?: string | null): string {
@@ -24,13 +24,13 @@ function since(value?: string | null): string {
     return `من ${Math.round(days / 30)} شهر`;
 }
 
-const COUNT_LABEL: { key: keyof PersonPage; label: string }[] = [
-    { key: 'ads', label: 'إعلان' },
-    { key: 'asks', label: 'طلب' },
-    { key: 'shops', label: 'محل' },
-    { key: 'reviews', label: 'تقييم' },
-    { key: 'rides', label: 'مشوار' },
-    { key: 'regs', label: 'تسجيل' },
+const COUNT_LABEL: { key: keyof PersonPage; label: string; many: string }[] = [
+    { key: 'ads', label: 'إعلان', many: 'إعلاناته' },
+    { key: 'asks', label: 'طلب', many: 'طلباته' },
+    { key: 'shops', label: 'محل', many: 'محلاته' },
+    { key: 'reviews', label: 'تقييم', many: 'تقييماته' },
+    { key: 'rides', label: 'مشوار', many: 'مشاويره' },
+    { key: 'regs', label: 'تسجيل', many: 'تسجيلاته' },
 ];
 
 /**
@@ -41,6 +41,21 @@ export function PersonScreen({ ctx, personId }: { ctx: Ctx; personId: string }) 
     const [page, setPage] = useState<PersonPage | null>(null);
     const [failed, setFailed] = useState(false);
     const [loading, setLoading] = useState(true);
+    // كارت «النشاط»: كل رقم بيتدس ويفتح اللي وراه
+    const [openKind, setOpenKind] = useState<string | null>(null);
+    const [items, setItems] = useState<Record<string, PersonItem[] | null>>({});
+    const [busyKind, setBusyKind] = useState<string | null>(null);
+
+    const openActivity = (key: string) => {
+        if (openKind === key) { setOpenKind(null); return; }
+        setOpenKind(key);
+        if (items[key] !== undefined) return;
+        setBusyKind(key);
+        void fetchPersonItems(personId, key).then((rows) => {
+            setItems((current) => ({ ...current, [key]: rows }));
+            setBusyKind((current) => (current === key ? null : current));
+        });
+    };
 
     const load = () => {
         setLoading(true);
@@ -96,13 +111,66 @@ export function PersonScreen({ ctx, personId }: { ctx: Ctx; personId: string }) 
                             <small>اللي الشخص ده عمله في المنطقة</small>
                         </header>
                         <div className="mw-stats">
-                            {COUNT_LABEL.map((item) => (
-                                <div className="mw-stat" key={item.key}>
-                                    <b>{Number(page[item.key] ?? 0)}</b>
-                                    <span>{item.label}</span>
-                                </div>
-                            ))}
+                            {COUNT_LABEL.map((item) => {
+                                const count = Number(page[item.key] ?? 0);
+                                const isOpen = openKind === item.key;
+                                return (
+                                    <button
+                                        type="button"
+                                        className={isOpen ? 'mw-stat is-link is-open' : 'mw-stat is-link'}
+                                        key={item.key}
+                                        onClick={() => openActivity(item.key)}
+                                        aria-expanded={isOpen}
+                                        aria-label={`${item.many} (${count})`}
+                                        title={`دوس تشوف ${item.many}`}
+                                    >
+                                        <b>{count}</b>
+                                        <span>{item.label}</span>
+                                    </button>
+                                );
+                            })}
                         </div>
+                        <p className="mw-note mw-fine">دوس على أي رقم تشوف اللي وراه.</p>
+                        {openKind ? (() => {
+                            const row = COUNT_LABEL.find((item) => item.key === openKind);
+                            const list = items[openKind];
+                            const busy = busyKind === openKind;
+                            return (
+                                <div className="mw-panel mw-person-activity">
+                                    <div className="mw-panel-head">
+                                        <div>
+                                            <h3>{row?.many || 'النشاط'}</h3>
+                                            <p>{list ? `${list.length} عنصر` : 'بنجيب القايمة…'}</p>
+                                        </div>
+                                        <button type="button" className="mw-icon-btn" onClick={() => setOpenKind(null)} aria-label="اقفل"><Icon name="close" size={16} /></button>
+                                    </div>
+                                    {busy ? <p className="mw-note mw-fine">لحظة…</p> : null}
+                                    {!busy && list === null ? <p className="mw-note mw-fine">مش قادرين نجيب القايمة دلوقتي. جرّب تاني.</p> : null}
+                                    {!busy && list && list.length === 0 ? (
+                                        <p className="mw-note mw-fine">مفيش {row?.many?.replace(/ه$/, '') || 'حاجة'} لسه — الرقم صفر فعلًا.</p>
+                                    ) : null}
+                                    {!busy && list && list.length > 0 ? (
+                                        <div className="mw-person-activity-list">
+                                            {list.map((entry) => {
+                                                const target = entry.shop;
+                                                const body = (
+                                                    <>
+                                                        <div>
+                                                            <b>{entry.title || 'بدون عنوان'}</b>
+                                                            {entry.sub ? <p>{entry.sub}</p> : null}
+                                                        </div>
+                                                        <span className="mw-person-activity-day">{day(entry.at)}</span>
+                                                    </>
+                                                );
+                                                return target
+                                                    ? <button type="button" key={entry.id} className="mw-line-item" onClick={() => ctx.go('shop', target)}>{body}</button>
+                                                    : <div key={entry.id} className="mw-line-item is-static">{body}</div>;
+                                            })}
+                                        </div>
+                                    ) : null}
+                                </div>
+                            );
+                        })() : null}
                         {page.reports > 0 ? <p className="mw-note mw-fine">عنده {page.reports} شكوى/اقتراح مكتوب.</p> : null}
                     </section>
                 </>

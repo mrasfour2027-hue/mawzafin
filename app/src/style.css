@@ -993,6 +993,16 @@ html[data-theme='dark'] .mw-msg-unsent { background: #3a201a; border-color: #6b3
 
 /* عدّاد «رسائلي»: زرار جوه صف العدادات، وبيتنبّه لما فيه جديد */
 button.mw-stat { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+/* كارت النشاط: الأرقام بقت أزرار، واللي مفتوح منها بيبان بلونه */
+.mw-stat.is-link { border-radius: 10px; transition: background 0.15s ease; }
+.mw-stat.is-link:active { background: #f1f4f9; }
+.mw-stat.is-link.is-open { background: #fff2ee; }
+.mw-stat.is-link.is-open b { color: var(--mw-coral); }
+.mw-person-activity { margin-top: 4px; }
+.mw-person-activity-list { display: flex; flex-direction: column; gap: 0; margin-top: 2px; }
+.mw-person-activity-list .mw-line-item { margin-bottom: 6px; }
+.mw-person-activity-list .mw-line-item b { display: block; }
+.mw-person-activity-day { flex: 0 0 auto; font-size: 10.5px; color: var(--mw-ink-3); white-space: nowrap; }
 .mw-stat.is-alert b { color: #e8563f; }
 .mw-stat-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #e8563f; margin-inline-start: 4px; vertical-align: middle; }
 
