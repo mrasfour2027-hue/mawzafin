@@ -7,7 +7,7 @@ import { newId } from './store';
 import { ShopCard } from './cards';
 import { Btn, Chip, Field, Panel, TextInput, Avatar, RideCountdown } from './ui';
 import { useOnce } from './once';
-import { LocationButton, LocationCard, LocationPickerPanel, LocationViewer, LocateNote, useLocationSend, joinedLabel, type Point } from './location';
+import { LocationButton, LocationCard, LocationPickerPanel, LocationViewer, LocateNote, useLocationPicker, useLocationSend, joinedLabel, type Point } from './location';
 import { runtime, saveComplaint, leaveRide, takeRide, finishRide, cancelMyRide, setRideFare, fetchAd, type AdSlot, reportShopCardShown } from './supabaseLayer';
 import { AdBanner } from './adBanner';
 import { PREVIEW_AD, PreviewAdBanner } from './previewAd';
@@ -72,6 +72,22 @@ export function HomeScreen({ ctx }: { ctx: Ctx }) {
     const [ridePanel, setRidePanel] = useState(false);
     const [rideFrom, setRideFrom] = useState('');
     const [rideTo, setRideTo] = useState('');
+    // «مكاني الحالي» بيحط النقطة نصًّا في خانة الركوب، ولو الإذن مرفوض بيقول للشخص يكتب المكان بنفسه
+    const rideLocator = useLocationPicker((point) => {
+        setRideFrom(`مكاني الحالي (${point.lat.toFixed(5)}, ${point.lon.toFixed(5)})`);
+    });
+    // مكان صح: ٣ حروف على الأقل، ومش رقم موبايل مصري
+    const ridePlaceIssue = (value: string) => {
+        const text = value.trim();
+        if (!text) return '';
+        if (text.length < 3) return 'قصير';
+        const digits = text.replace(/[\s\-()]/g, '');
+        if (/(?:\+?20|0)?1[0125]\d{8}/.test(digits)) return 'رقم';
+        return '';
+    };
+    const rideFromIssue = ridePlaceIssue(rideFrom);
+    const rideToIssue = ridePlaceIssue(rideTo);
+    const rideReady = Boolean(rideFrom.trim()) && Boolean(rideTo.trim()) && !rideFromIssue && !rideToIssue;
     const [rideKind, setRideKind] = useState('توكتوك');
     const [rideText, setRideText] = useState('');
     // Only this person's own request, or the ride they took to drive, belongs on the card.
@@ -146,6 +162,7 @@ export function HomeScreen({ ctx }: { ctx: Ctx }) {
 
     const requestRide = () => {
         if (!rideFrom.trim() || !rideTo.trim()) return;
+        if (ridePlaceIssue(rideFrom) || ridePlaceIssue(rideTo)) { ctx.toast('اكتب مكان — اسم الشارع أو المكان، مش اسمك ولا رقمك'); return; }
         const from = rideFrom.trim();
         const to = rideTo.trim();
         ctx.update((state) => ({
@@ -505,9 +522,18 @@ export function HomeScreen({ ctx }: { ctx: Ctx }) {
                                 <Chip active={rideKind === 'توكتوك'} onClick={() => setRideKind('توكتوك')}>توكتوك</Chip>
                                 <Chip active={rideKind === 'عربية'} onClick={() => setRideKind('عربية')}>عربية</Chip>
                             </div>
-                            <Field label="راكب من فين"><TextInput value={rideFrom} onChange={setRideFrom} placeholder="مثال: شارع ٦، عند المسجد" /></Field>
-                            <Field label="رايح فين"><TextInput value={rideTo} onChange={setRideTo} placeholder="مثال: المستشفى العام" /></Field>
-                            <Btn full onClick={once(requestRide)} icon="send" disabled={!rideFrom.trim() || !rideTo.trim()}>اطلب المشوار</Btn>
+                            <Field label="مكانك فين؟" hint="اكتب اسم الشارع أو المكان (مش اسمك)"><TextInput value={rideFrom} onChange={setRideFrom} placeholder="مثال: شارع ٦، عند المسجد" /></Field>
+                            <div className="mw-ride-locate">
+                                <Btn small variant="soft" icon="pin" onClick={rideLocator.ask} disabled={rideLocator.state === 'asking'}>
+                                    {rideLocator.state === 'asking' ? 'بنجيب موقعك…' : 'مكاني الحالي'}
+                                </Btn>
+                                {rideLocator.state === 'denied' || rideLocator.state === 'error'
+                                    ? <span className="mw-ride-locate-note">مش قادرين نوصل لموقعك — اكتب المكان بنفسك</span>
+                                    : null}
+                            </div>
+                            <Field label="رايح فين؟" hint="اكتب اسم الشارع أو المكان (مش اسمك)"><TextInput value={rideTo} onChange={setRideTo} placeholder="مثال: المستشفى العام" /></Field>
+                            {rideFromIssue || rideToIssue ? <p className="mw-ride-warn">اكتب مكان — اسم الشارع أو المكان، مش اسمك ولا رقم موبايلك.</p> : null}
+                            <Btn full onClick={once(requestRide)} icon="send" disabled={!rideReady}>اطلب المشوار</Btn>
                         </>
                     )}
                     </div>

@@ -192,6 +192,8 @@ export function ChatScreen({ ctx }: { ctx: Ctx }) {
         const look = () => {
             atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
             if (atBottom.current) setFresh((count) => (count ? 0 : count));
+            // التدرّج فوق الصندوق بيشتغل بس بعد ما تنزل من أول الخيط، فأول رسالة تفضل كاملة
+            box.classList.toggle('is-scrolled', box.scrollTop > 6);
         };
         look();
         box.addEventListener('scroll', look, { passive: true });

@@ -1324,6 +1324,11 @@ html[data-theme='dark'] .mw-btn.mw-btn-primary:disabled { background: #7a3a2c; c
     mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,1) 13px);
 }
 .mw-chat-banner { margin-bottom: 6px; }
+/* فورم طلب المشوار: زرار «مكاني الحالي» وتنبيه «اكتب مكان» */
+.mw-ride-locate { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -2px 0 8px; }
+.mw-ride-locate-note { font-size: 11px; color: var(--mw-ink-3); }
+.mw-ride-warn { margin: 2px 0 8px; font-size: 11.5px; font-weight: 700; color: #b4451f; }
+html[data-theme='dark'] .mw-ride-warn { color: #ffab93; }
 
 /* رد المساعد الآلي في الدرشة */
 .mw-bot-tag { display: inline-flex; align-items: center; gap: 3px; background: #eaf6ef; color: #17795a; border-radius: 999px; padding: 1px 7px; font-size: 10px; font-weight: 700; }
