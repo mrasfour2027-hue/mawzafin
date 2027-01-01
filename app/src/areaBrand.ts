@@ -23,5 +23,5 @@ export function areaLogo(id: string): string {
 export function areaLabel(id: string): string {
     const found = runtime.areas.find((item) => item.id === id);
     if (found) return found.label;
-    return id === 'khorshid' ? 'خورشيد' : id === 'sakina' ? 'سكينة' : 'منطقة الموظفين';
+    return id === 'khorshid' ? 'خورشيد' : id === 'sakina' ? 'سكينة' : 'الموظفين';
 }
