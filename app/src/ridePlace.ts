@@ -52,8 +52,13 @@ export function ridePlaceIssue(value: string): string {
     const text = (value || '').trim();
     if (!text) return '';
     if (text.length < 3) return 'قصير';
+    const ascii = asciiDigits(text);
+    // زرار «مكاني الحالي» بيحط إحداثيات — دي مكان، مش رقم موبايل
+    if (ascii.startsWith('مكاني الحالي')) return '';
+    // رقم فيه نقطة عشرية = خط طول/عرض (إحداثيات)، مش تليفون
+    if (/\d\s*\.\s*\d/.test(ascii)) return '';
     // أي ٩ أرقام ورا بعض أو أكتر = رقم موبايل/تليفون، سواء مكتوب عربي أو إنجليزي
-    const digits = asciiDigits(text).replace(/\D/g, '');
+    const digits = ascii.replace(/\D/g, '');
     if (digits.length >= 9) return 'رقم';
     return '';
 }
