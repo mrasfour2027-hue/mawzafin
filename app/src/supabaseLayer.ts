@@ -916,9 +916,11 @@ async function seedIfEmpty(): Promise<void> {
 
 // ---------- load everything ----------
 async function loadAll(profileName: string): Promise<AppState> {
-    // صاحب التطبيق بس هو اللي بيبعت منطقة للعرض (app_state_area)؛ الحساب العادي بيقرا منطقته من غير أي باراميتر
-    const response = runtime.viewArea
-        ? await req('rpc/app_state_area', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: runtime.viewArea }) })
+    // المنطقة بتبعت على طول: الدردشة والمحلات بتتقرا من منطقة واحدة بس،
+    // وصاحب التطبيق لما يختار منطقة من الهيدر يبقى هو ده اللي بيشوفه.
+    const viewArea = runtime.viewArea || runtime.myArea;
+    const response = viewArea
+        ? await req('rpc/app_state_area', { method: 'POST', body: JSON.stringify({ p_token: deviceToken(), p_area: viewArea }) })
         : await req('rpc/app_state', { method: 'POST', body: JSON.stringify({ p_token: deviceToken() }) });
     if (!response.ok) throw new Error(`app_state -> ${response.status}`);
     const data = await response.json() as {

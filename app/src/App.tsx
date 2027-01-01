@@ -783,11 +783,10 @@ export function App() {
                             ) : null}
                             {runtime.isOwner ? (
                                 <>
-                                    <p className="mw-note mw-fine">إنت صاحب التطبيق، فبتشوف كل المناطق. اختار منطقة عشان تبص على اللي فيها لوحدها.</p>
+                                    <p className="mw-note mw-fine">إنت صاحب التطبيق. اختار منطقة عشان تبص على اللي فيها لوحدها — الدردشة والمحلات بتاعة المنطقة دي بس.</p>
                                     <div className="mw-row-btns">
-                                        <Btn variant={runtime.viewArea ? 'outline' : 'primary'} small onClick={() => viewArea('')}>الكل</Btn>
                                         {runtime.areas.map((item) => (
-                                            <Btn key={item.id} variant={runtime.viewArea === item.id ? 'primary' : 'outline'} small onClick={() => viewArea(item.id)}>{item.label}</Btn>
+                                            <Btn key={item.id} variant={(runtime.viewArea || runtime.myArea) === item.id ? 'primary' : 'outline'} small onClick={() => viewArea(item.id)}>{item.label}</Btn>
                                         ))}
                                     </div>
                                 </>
