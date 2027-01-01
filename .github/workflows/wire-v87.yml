@@ -1,4 +1,4 @@
-name: Wire v87 live search in owner panel and market
+name: "Wire v87 live search in owner panel and market"
 
 on:
   push:
@@ -19,7 +19,7 @@ jobs:
         with:
           ref: main
 
-      - name: Patch search: live filtering with debounce, working lens button and Enter
+      - name: "Patch search: live filtering with debounce, working lens button and Enter"
         run: python3 scripts/v87_wire.py
 
       - name: Commit and push to main
