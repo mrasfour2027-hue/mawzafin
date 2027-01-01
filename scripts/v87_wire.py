@@ -330,4 +330,45 @@ src = sub(src,
         return () => window.clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search, areaFilter, category]);
-    useEfffV7B‚‚’Óâ²–b‡F"ÓÓÒvÖ–æRr’fö–BÆöDÖ–æR‚“²ò¢W6Æ–çBÖF—6&ÆRÖæW‡BÖÆ–æR&V7BÖ†öö·2öW††W7F—fRÖFW2¢òÒÂ·F%Ò“²"""À¢vÖ&¶WBVffV7Br §7&2Ò7V"‡7&2À¢"""Æ–çWBfÇVS×·6V&6‡Òöä6†ævS×²†WfVçB’Óâ6WE6V&6‚†WfVçBçF&vWBçfÇVR—ÒÆ6V†öÆFW#Ò-ŠŠ­Šý˜‹‹˜M˜’Š]˜­˜}‰ò"&–ÖÆ&VÃÒ-ŠŠÝŠ²˜˜¢Š}˜M˜]‹=Š­‹˜]˜B"óâ"""À¢"""Æ–çWBfÇVS×·6V&6‡Òöä6†ævS×²†WfVçB’Óâ6WE6V&6‚†WfVçBçF&vWBçfÇVR—Ð¢öä¶W”F÷vã×²†WfVçB’Óâ²–b†WfVçBæ¶W’ÓÓÒtVçFW"r’²WfVçBç&WfVçDFVfVÇB‚“²fö–BÆöDG2‚“²†WfVçBçF&vWB2…DÔÄ–çWDVÆVÖVçB’æ&ÇW"‚“²Ò×Ð¢Æ6V†öÆFW#Ò-ŠŠ­Šý˜‹‹˜M˜¢M˜­Š™ò"&–ÖÆ&VÃÒ-ŠŠÝŠ²˜˜¢Š}˜M˜]‹=Š­‹˜]˜B"–çWDÖöFSÒ'6V&6‚"VçFW$¶W”†–çCÒ'6V&6‚"óâ"""À¢vÖ&¶WB–çWBr §6fR‡F‚Â7&2 ¢2ÒÒÒÒÒÒÒÒÒÒ÷7&2÷7G–ÆRæ773¢‹-‹Š}˜M‹Šý‹=Š’˜Š}˜M˜]‹=ŠÒ‹M˜=˜M˜}˜R˜ŠÝŠÍ˜]˜}˜RŠ=ŠÝ‹=˜b˜M˜M˜]‹2ÒÒÒÒÒÒÒÒÒÐ§F‚Òv÷7&2÷7G–ÆRæ772p§7&2ÒÆöB‡F‚ §7&2Ò7V"‡7&2À¢"æ×r×6V&6‚Ö–6öâ²6öÆ÷#¢f"‚ÒÖ×rÖ–æ²Ó2“²fÆWƒ¢WFó²Ò"À¢"""æ×r×6V&6‚Ö–6öâ²6öÆ÷#¢f"‚ÒÖ×rÖ–æ²Ó2“²fÆWƒ¢WFó²Ð¢æ×r×6V&6‚Övò²&÷&FW#¢²&6¶w&÷VæC¢æöæS²6öÆ÷#¢f"‚ÒÖ×rÖ–æ²Ó2“²F—7Æ“¢w&–C²Æ6RÖ—FV×3¢6VçFW#²fÆWƒ¢WFó²v–GFƒ¢3Gƒ²†V–v‡C¢3Gƒ²Ö&v–ã¢ÓGƒ²FF–æs¢²&÷&FW"×&F—W3¢ƒ²7W'6÷#¢ö–çFW#²×vV&¶—B×FÖ†–v†Æ–v‡BÖ6öÆ÷#¢G&ç7&VçC²Ð¢æ×r×6V&6‚Övó¦7F—fR²&6¶w&÷VæC¢&v&ƒRÂ#2ÂC"Âã‚“²Ò"""À¢v772vòr §7&2Ò7V"‡7&2À¢"æ×r×æVÂæ×r×6V&6‚–çWB²föçB×6—¦S¢2ãWƒ²Ò"À¢"""æ×r×æVÂæ×r×6V&6‚²†V–v‡C¢CGƒ²Ö&v–âÖ&÷GFöÓ¢‡ƒ²Ð¢æ×r×æVÂæ×r×6V&6‚–çWB²föçB×6—¦S¢2ãWƒ²†V–v‡C¢Cƒ²Ð¢æ×r×6V&6‚–çWC£¢×vV&¶—B×6V&6‚Ö6æ6VÂÖ'WGFöâÂæ×r×6V&6‚–çWC£¢×vV&¶—B×6V&6‚ÖFV6÷&F–öâ²×vV&¶—BÖV&æ6S¢æöæS²F—7Æ“¢æöæS²Ò"""À¢v772æVÂ6V&6‚r §7&2Ò7V"‡7&2À¢"æ×r×6V&6‚Ö6ÆV"²&÷&FW#¢²&6¶w&÷VæC¢æöæS²6öÆ÷#¢f"‚ÒÖ×rÖ–æ²Ó2“²föçB×6—¦S¢‡ƒ²Æ–æRÖ†V–v‡C¢²FF–æs¢'ƒ²7W'6÷#¢ö–çFW#²Ò"À¢"æ×r×6V&6‚Ö6ÆV"²&÷&FW#¢²&6¶w&÷VæC¢æöæS²6öÆ÷#¢f"‚ÒÖ×rÖ–æ²Ó2“²föçB×6—¦S¢#ƒ²Æ–æRÖ†V–v‡C¢²FF–æs¢²v–GFƒ¢3ƒ²†V–v‡C¢3ƒ²F—7Æ“¢w&–C²Æ6RÖ—FV×3¢6VçFW#²7W'6÷#¢ö–çFW#²fÆWƒ¢WFó²Ò"À¢v7726ÆV"r §7&2Ò7V"‡7&2À¢&‡FÖÅ¶FF×F†VÖSÒvF&²uÒæ×r×6V&6‚Ö–6öâÅÆæ‡FÖÅ¶FF×F†VÖSÒvF&²uÒæ×r×6V&6‚Öf–ÇFW"²6öÆ÷#¢3“3–F#²Ò"À¢&‡FÖÅ¶FF×F†VÖSÒvF&²uÒæ×r×6V&6‚Ö–6öâÅÆæ‡FÖÅ¶FF×F†VÖSÒvF&²uÒæ×r×6V&6‚ÖvòÅÆæ‡FÖÅ¶FF×F†VÖSÒvF&²uÒæ×r×6V&6‚Öf–ÇFW"²6öÆ÷#¢3“3–F#²ÕÆæ‡FÖÅ¶FF×F†VÖSÒvF&²uÒæ×r×6V&6‚Övó¦7F—fR²&6¶w&÷VæC¢&v&ƒ#SRÂ#SRÂ#SRÂã“²Ò"À¢v772F&²r §6fR‡F‚Â7&2§&–çB‚wcƒrv—&VBr
+    useEffect(() => { if (tab === 'mine') void loadMine(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [tab]);""",
+    'market effect')
+
+src = sub(src,
+    """                        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Ø¨ØªØ¯ÙˆØ± Ø¹Ù„Ù‰ Ø¥ÙŠÙ‡ØŸ" aria-label="Ø¨Ø­Ø« ÙÙŠ Ø§Ù„Ù…Ø³ØªØ¹Ù…Ù„" />""",
+    """                        <input value={search} onChange={(event) => setSearch(event.target.value)}
+                            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void loadAds(); (event.target as HTMLInputElement).blur(); } }}
+                            placeholder="Ø¨ØªØ¯ÙˆØ± Ø¹Ù„Ù‰ Ø¥ÙŠÙ‡ØŸ" aria-label="Ø¨Ø­Ø« ÙÙŠ Ø§Ù„Ù…Ø³ØªØ¹Ù…Ù„" inputMode="search" enterKeyHint="search" />""",
+    'market input')
+
+save(path, src)
+
+# ---------- app/src/style.css: Ø²Ø± Ø§Ù„Ø¹Ø¯Ø³Ø© ÙˆØ§Ù„Ù…Ø³Ø­ Ø´ÙƒÙ„Ù‡Ù… ÙˆØ­Ø¬Ù…Ù‡Ù… Ø£Ø­Ø³Ù† Ù„Ù„Ù…Ø³ ----------
+path = 'app/src/style.css'
+src = load(path)
+
+src = sub(src,
+    ".mw-search-icon { color: var(--mw-ink-3); flex: 0 0 auto; }",
+    """.mw-search-icon { color: var(--mw-ink-3); flex: 0 0 auto; }
+.mw-search-go { border: 0; background: none; color: var(--mw-ink-3); display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; margin: 0 -4px; padding: 0; border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mw-search-go:active { background: rgba(15, 23, 42, 0.08); }""",
+    'css go')
+
+src = sub(src,
+    ".mw-panel .mw-search input { font-size: 13.5px; }",
+    """.mw-panel .mw-search { height: 44px; margin-bottom: 8px; }
+.mw-panel .mw-search input { font-size: 13.5px; height: 40px; }
+.mw-search input::-webkit-search-cancel-button, .mw-search input::-webkit-search-decoration { -webkit-appearance: none; display: none; }""",
+    'css panel search')
+
+src = sub(src,
+    ".mw-search-clear { border: 0; background: none; color: var(--mw-ink-3); font-size: 18px; line-height: 1; padding: 0 2px; cursor: pointer; }",
+    ".mw-search-clear { border: 0; background: none; color: var(--mw-ink-3); font-size: 20px; line-height: 1; padding: 0; width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }",
+    'css clear')
+
+src = sub(src,
+    "html[data-theme='dark'] .mw-search-icon,\nhtml[data-theme='dark'] .mw-search-filter { color: #939dab; }",
+    "html[data-theme='dark'] .mw-search-icon,\nhtml[data-theme='dark'] .mw-search-go,\nhtml[data-theme='dark'] .mw-search-filter { color: #939dab; }\nhtml[data-theme='dark'] .mw-search-go:active { background: rgba(255, 255, 255, 0.1); }",
+    'css dark')
+
+save(path, src)
+print('v87 wired')

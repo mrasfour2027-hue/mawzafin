@@ -86,6 +86,8 @@ img { display: block; }
     padding: 0 10px; height: 36px; box-shadow: var(--mw-shadow); margin-bottom: 6px;
 }
 .mw-search-icon { color: var(--mw-ink-3); flex: 0 0 auto; }
+.mw-search-go { border: 0; background: none; color: var(--mw-ink-3); display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; margin: 0 -4px; padding: 0; border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mw-search-go:active { background: rgba(15, 23, 42, 0.08); }
 .mw-search input { flex: 1; border: 0; background: none; font-size: 12.5px; color: var(--mw-ink); min-width: 0; }
 .mw-search input:focus { outline: none; }
 .mw-search input::placeholder { color: var(--mw-ink-3); }
@@ -1239,7 +1241,9 @@ html[data-theme='dark'] .mw-composer input::placeholder,
 html[data-theme='dark'] .mw-search input::placeholder,
 html[data-theme='dark'] .mw-market-search input::placeholder { color: #8b95a3; }
 html[data-theme='dark'] .mw-search-icon,
+html[data-theme='dark'] .mw-search-go,
 html[data-theme='dark'] .mw-search-filter { color: #939dab; }
+html[data-theme='dark'] .mw-search-go:active { background: rgba(255, 255, 255, 0.1); }
 html[data-theme='dark'] .mw-fine-print { color: #a9b3c0; }
 html[data-theme='dark'] .mw-ltr-url { color: #939dab; }
 html[data-theme='dark'] .mw-action { background: var(--mw-card); border-color: var(--mw-line); color: #c6d0db; }
@@ -1460,8 +1464,10 @@ html[data-theme='dark'] .mw-ask-avatar, html[data-theme='dark'] .mw-ask-empty-ic
 .mw-owner-person-btn em { display: block; font-style: normal; font-size: 10.5px; color: var(--mw-ink-2); margin-top: 2px; }
 .mw-owner-person-btn > span { flex: 1; }
 .mw-owner-person-text { flex: 1; min-width: 0; }
-.mw-panel .mw-search input { font-size: 13.5px; }
-.mw-search-clear { border: 0; background: none; color: var(--mw-ink-3); font-size: 18px; line-height: 1; padding: 0 2px; cursor: pointer; }
+.mw-panel .mw-search { height: 44px; margin-bottom: 8px; }
+.mw-panel .mw-search input { font-size: 13.5px; height: 40px; }
+.mw-search input::-webkit-search-cancel-button, .mw-search input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+.mw-search-clear { border: 0; background: none; color: var(--mw-ink-3); font-size: 20px; line-height: 1; padding: 0; width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
 
 /* ---------- الشريط أربعة: سواقين الدليفري / السمسار / مدرسين المنطقة / الصنايعية ---------- */
 .mw-reg-strip.is-four { height: 70px; }

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { Btn, Panel } from './ui';
 import { fetchOwnerInbox, fetchRegistered, ownerReply, type InboxItem, type RegisteredPerson } from './supabaseLayer';
@@ -21,6 +21,48 @@ export function nameKey(text: string): string {
         .split(' ')
         .map((word) => (word.length > 3 && word.startsWith('\u0627\u0644') ? word.slice(2) : word))
         .join(' ');
+}
+
+/** شكل فضفاض: من غير مسافات ومن غير «ال» في أي مكان، عشان «عبد الرحمن» يلاقي «عبدالرحمن» */
+function looseKey(value: string): string {
+    return value.replace(/ /g, '').replace(/\u0627\u0644/g, '');
+}
+
+/** مطابقة نص البحث مع أي خانة (الاسم مثلًا): يرجع true لو فاضي أو فيه تطابق */
+function matchesSearch(haystack: string, query: string): boolean {
+    const want = nameKey(query);
+    if (!want) return true;
+    const key = nameKey(haystack);
+    return key.includes(want) || looseKey(key).includes(looseKey(want));
+}
+
+/** مهلة قصيرة بين آخر حرف والفلترة عشان القايمة الكبيرة تفضل سريعة */
+const SEARCH_DEBOUNCE_MS = 220;
+
+/** خانة بحث موحّدة: بتفلتر لوحدها وإنت بتكتب، وفيها زر العدسة والـEnter بيطبّقوا فورًا */
+function OwnerSearch({ value, onChange, onApply, inputRef, placeholder, label }: {
+    value: string;
+    onChange: (next: string) => void;
+    onApply: () => void;
+    inputRef: React.RefObject<HTMLInputElement>;
+    placeholder: string;
+    label: string;
+}) {
+    return (
+        <form className="mw-search" role="search"
+            onSubmit={(event) => { event.preventDefault(); onApply(); }}>
+            <button type="submit" className="mw-search-go" aria-label={label}>
+                <Icon name="search" size={19} />
+            </button>
+            <input ref={inputRef} value={value} onChange={(event) => onChange(event.target.value)}
+                placeholder={placeholder} aria-label={label} inputMode="search" enterKeyHint="search"
+                autoComplete="off" autoCorrect="off" spellCheck={false} />
+            {value ? (
+                <button type="button" className="mw-search-clear" aria-label="مسح البحث"
+                    onClick={() => { onChange(''); inputRef.current?.focus(); }}>×</button>
+            ) : null}
+        </form>
+    );
 }
 
 function whenLabel(iso: string) {
@@ -53,20 +95,31 @@ export function OwnerPanel({ onClose, onPerson }: { onClose: () => void; onPerso
     const [inbox, setInbox] = useState<{ suggestions: InboxItem[]; complaints: InboxItem[] } | null>(null);
     const [error, setError] = useState('');
     const [drafts, setDrafts] = useState<Record<string, string>>({});
+    // الكتابة اللي في الخانة، والكلمة اللي الفلترة شغالة بيها فعلًا (بعد مهلة قصيرة)
+    const [peopleInput, setPeopleInput] = useState('');
     const [query, setQuery] = useState('');
+    const [inboxInput, setInboxInput] = useState('');
+    const [inboxQuery, setInboxQuery] = useState('');
     const [sending, setSending] = useState('');
+    const peopleBox = useRef<HTMLInputElement>(null);
+    const inboxBox = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (!peopleInput.trim()) { setQuery(''); return undefined; }
+        const timer = window.setTimeout(() => setQuery(peopleInput), SEARCH_DEBOUNCE_MS);
+        return () => window.clearTimeout(timer);
+    }, [peopleInput]);
+
+    useEffect(() => {
+        if (!inboxInput.trim()) { setInboxQuery(''); return undefined; }
+        const timer = window.setTimeout(() => setInboxQuery(inboxInput), SEARCH_DEBOUNCE_MS);
+        return () => window.clearTimeout(timer);
+    }, [inboxInput]);
 
     const shown = useMemo(() => {
         const list = people ?? [];
-        const want = nameKey(query);
-        if (!want) return list;
-        // شكل فضفاض: من غير مسافات ومن غير «ال» في أي مكان، عشان «عبد الرحمن» يلاقي «عبدالرحمن»
-        const loose = (value: string) => value.replace(/ /g, '').replace(/\u0627\u0644/g, '');
-        const looseWant = loose(want);
-        return list.filter((person) => {
-            const key = nameKey(person.name);
-            return key.includes(want) || loose(key).includes(looseWant);
-        });
+        if (!query.trim()) return list;
+        return list.filter((person) => matchesSearch(person.name, query));
     }, [people, query]);
 
     const load = async () => {
@@ -98,6 +151,36 @@ export function OwnerPanel({ onClose, onPerson }: { onClose: () => void; onPerso
     };
 
     const items = inbox ? [...inbox.suggestions, ...inbox.complaints].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)) : [];
+    const shownItems = useMemo(() => {
+        if (!inboxQuery.trim()) return items;
+        return items.filter((item) => matchesSearch(
+            [item.name || '', item.body || '', item.reason || '', item.kind === 'suggestion' ? 'اقتراح' : 'شكوى'].join(' '),
+            inboxQuery,
+        ));
+    }, [inbox, inboxQuery]);
+
+    const changePeople = (next: string) => {
+        setPeopleInput(next);
+        if (!next.trim()) setQuery('');
+    };
+
+    const applyPeople = () => {
+        setQuery(peopleInput);
+        // فاضي؟ نركّز الخانة عشان يكتب. فيه كلام؟ نقفل الكيبورد عشان النتايج تبان.
+        if (!peopleInput.trim()) { peopleBox.current?.focus(); return; }
+        peopleBox.current?.blur();
+    };
+
+    const changeInbox = (next: string) => {
+        setInboxInput(next);
+        if (!next.trim()) setInboxQuery('');
+    };
+
+    const applyInbox = () => {
+        setInboxQuery(inboxInput);
+        if (!inboxInput.trim()) { inboxBox.current?.focus(); return; }
+        inboxBox.current?.blur();
+    };
 
     return (
         <Panel title="لوحة المالك" subtitle="المسجلين بالأرقام والرسايل اللي وصلتلك" onClose={onClose}>
@@ -111,19 +194,13 @@ export function OwnerPanel({ onClose, onPerson }: { onClose: () => void; onPerso
             {tab === 'people' ? (
                 people === null ? <p className="mw-note">بيتحمّل…</p> : (
                     <>
+                        <OwnerSearch value={peopleInput} onChange={changePeople} onApply={applyPeople}
+                            inputRef={peopleBox} placeholder="ابحث بالاسم" label="بحث بالاسم في المسجلين" />
                         <p className="mw-note">
-                            {query
+                            {query.trim()
                                 ? <>ظهر <b>{shown.length}</b> من <b>{people.length}</b> مسجل · امسح البحث تشوف الكل</>
                                 : <>إجمالي المسجلين: <b>{people.length}</b> · دوس على أي اسم تفتح صفحته ورقمه ورسايلك معاه</>}
                         </p>
-                        <div className="mw-search">
-                            <Icon name="search" size={19} className="mw-search-icon" />
-                            <input value={query} onChange={(event) => setQuery(event.target.value)}
-                                placeholder="ابحث بالاسم" aria-label="بحث بالاسم في المسجلين" inputMode="search" />
-                            {query ? (
-                                <button type="button" className="mw-search-clear" aria-label="مسح البحث" onClick={() => setQuery('')}>×</button>
-                            ) : null}
-                        </div>
                         {shown.length === 0 ? <p className="mw-note">مفيش حد بالاسم ده.</p> : null}
                         <ul className="mw-list">
                             {shown.map((person) => (
@@ -144,31 +221,44 @@ export function OwnerPanel({ onClose, onPerson }: { onClose: () => void; onPerso
             ) : null}
 
             {tab === 'inbox' ? (
-                items.length === 0 ? <p className="mw-note">مفيش رسايل جديدة.</p> : (
-                    <ul className="mw-list">
-                        {items.map((item) => (
-                            <li key={`${item.kind}-${item.id}`} className="mw-owner-msg">
-                                <div className="mw-owner-msg-head">
-                                    <b>{item.mine ? 'أنت' : (item.name || 'مجهول')}</b>
-                                    <em>{item.kind === 'suggestion' ? 'اقتراح' : 'شكوى'} · {whenLabel(item.created_at)}</em>
-                                </div>
-                                {item.body ? <p>{item.body}</p> : null}
-                                {item.reason ? <p className="mw-muted">{item.reason}</p> : null}
-                                {item.reply ? (
-                                    <div className="mw-owner-reply">
-                                        <b>ردك</b>
-                                        <p>{item.reply}</p>
-                                    </div>
-                                ) : (
-                                    <div className="mw-owner-reply-form">
-                                        <input className="mw-input" value={drafts[item.id] || ''} placeholder="اكتب ردك…"
-                                            onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: event.target.value }))} />
-                                        <Btn small icon="send" onClick={() => reply(item)} disabled={sending === item.id || !(drafts[item.id] || '').trim()}>رد</Btn>
-                                    </div>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
+                inbox === null ? <p className="mw-note">بيتحمّل…</p> : (
+                    <>
+                        {items.length ? (
+                            <OwnerSearch value={inboxInput} onChange={changeInbox} onApply={applyInbox}
+                                inputRef={inboxBox} placeholder="ابحث بالاسم أو في الرسالة" label="بحث في الرسايل" />
+                        ) : null}
+                        {inboxQuery.trim() ? (
+                            <p className="mw-note">ظهر <b>{shownItems.length}</b> من <b>{items.length}</b> رسالة · امسح البحث تشوف الكل</p>
+                        ) : null}
+                        {shownItems.length === 0 ? (
+                            <p className="mw-note">{items.length === 0 ? 'مفيش رسايل جديدة.' : 'مفيش رسالة بالاسم أو الكلمة دي.'}</p>
+                        ) : (
+                            <ul className="mw-list">
+                                {shownItems.map((item) => (
+                                    <li key={`${item.kind}-${item.id}`} className="mw-owner-msg">
+                                        <div className="mw-owner-msg-head">
+                                            <b>{item.mine ? 'أنت' : (item.name || 'مجهول')}</b>
+                                            <em>{item.kind === 'suggestion' ? 'اقتراح' : 'شكوى'} · {whenLabel(item.created_at)}</em>
+                                        </div>
+                                        {item.body ? <p>{item.body}</p> : null}
+                                        {item.reason ? <p className="mw-muted">{item.reason}</p> : null}
+                                        {item.reply ? (
+                                            <div className="mw-owner-reply">
+                                                <b>ردك</b>
+                                                <p>{item.reply}</p>
+                                            </div>
+                                        ) : (
+                                            <div className="mw-owner-reply-form">
+                                                <input className="mw-input" value={drafts[item.id] || ''} placeholder="اكتب ردك…"
+                                                    onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: event.target.value }))} />
+                                                <Btn small icon="send" onClick={() => reply(item)} disabled={sending === item.id || !(drafts[item.id] || '').trim()}>رد</Btn>
+                                            </div>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </>
                 )
             ) : null}
         </Panel>

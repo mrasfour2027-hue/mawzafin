@@ -79,6 +79,9 @@ export function MarketScreen({ ctx }: { ctx: Ctx }) {
     const [areaFilter, setAreaFilter] = useState('');
     const [category, setCategory] = useState('الكل');
     const [open, setOpen] = useState<MarketAd | null>(null);
+    // أحدث طلب بحث هو اللي يظهر: طلب قديم رجع متأخر ما يلخبطش النتايج
+    const searchSeq = useRef(0);
+    const skipFirstSearchRun = useRef(true);
     const [form, setForm] = useState<{ mode: 'new' | 'edit'; id?: string } | null>(null);
     const [chat, setChat] = useState(false);
     const [unseen, setUnseen] = useState(0);
@@ -86,7 +89,9 @@ export function MarketScreen({ ctx }: { ctx: Ctx }) {
     const once = useOnce();
 
     const loadAds = async () => {
+        const seq = ++searchSeq.current;
         const list = await fetchMarketAds(search.trim(), areaFilter.trim(), category === 'الكل' ? '' : category);
+        if (seq !== searchSeq.current) return;
         if (list === null) { setError('مش قادرين نقرا الإعلانات دلوقتي، جرّب تاني.'); setAds([]); return; }
         setError('');
         setAds(list);
@@ -95,6 +100,13 @@ export function MarketScreen({ ctx }: { ctx: Ctx }) {
     const loadBadge = async () => setUnseen(await fetchRegChatBadge());
 
     useEffect(() => { void loadAds(); void loadBadge(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+    // البحث والفلترة بيشتغلوا لوحدهم وإنت بتكتب (مهلة قصيرة) — وزرار «بحث» والـEnter لسه شغالين
+    useEffect(() => {
+        if (skipFirstSearchRun.current) { skipFirstSearchRun.current = false; return undefined; }
+        const timer = window.setTimeout(() => { void loadAds(); }, 320);
+        return () => window.clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [search, areaFilter, category]);
     useEffect(() => { if (tab === 'mine') void loadMine(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [tab]);
 
     return (
@@ -135,7 +147,9 @@ export function MarketScreen({ ctx }: { ctx: Ctx }) {
                 <>
                     <div className="mw-market-search">
                         <Icon name="search" size={17} className="mw-search-icon" />
-                        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="بتدور على إيه؟" aria-label="بحث في المستعمل" />
+                        <input value={search} onChange={(event) => setSearch(event.target.value)}
+                            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void loadAds(); (event.target as HTMLInputElement).blur(); } }}
+                            placeholder="بتدور على إيه؟" aria-label="بحث في المستعمل" inputMode="search" enterKeyHint="search" />
                     </div>
                     <div className="mw-field-pair">
                         <Field label="المنطقة">
