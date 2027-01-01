@@ -77,7 +77,7 @@ export function ShopScreen({ ctx, shopId }: { ctx: Ctx; shopId: string }) {
     };
     // لينك يفتح المحل من جوه التطبيق، والكارت بيقول اسم التطبيق عشان اللي يوصله يعرف ده إيه
     const shareUrl = `${SITE_URL}?go=shop:${shop.id}`;
-    const shareMessage = `${shop.name} - ${shop.address}${shop.offer ? ' - ' + shop.offer.title : ''}\nعلى تطبيق الموظفين:\n${shareUrl}`;
+    const shareMessage = `${shop.name} - ${shop.address}${shop.offer ? ' - ' + shop.offer.title : ''}\nعلى تطبيق منطقتي:\n${shareUrl}`;
     const shareText = encodeURIComponent(shareMessage);
     const [linkCopied, setLinkCopied] = useState(false);
     const copyShareLink = async () => {
@@ -200,7 +200,7 @@ export function ShopScreen({ ctx, shopId }: { ctx: Ctx; shopId: string }) {
                         <a className="mw-action" href={phone.tel}><Icon name="phone" size={18} /><span>اتصال</span></a>
                     ) : null}
                     {phone.ok ? (
-                        <a className="mw-action" href={whatsappTo(phone, `أنا من تطبيق الموظفين، عايز أسأل عن ${shop.name}`)} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={18} /><span>واتساب</span></a>
+                        <a className="mw-action" href={whatsappTo(phone, `أنا من تطبيق منطقتي، عايز أسأل عن ${shop.name}`)} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={18} /><span>واتساب</span></a>
                     ) : null}
                     {!phone.ok && shop.phone.trim() ? (
                         <button type="button" className="mw-action" onClick={copyNumber}><Icon name="phone" size={18} /><span>{phone.display} · انسخ</span></button>
@@ -223,7 +223,7 @@ export function ShopScreen({ ctx, shopId }: { ctx: Ctx; shopId: string }) {
                 {panel === 'share' ? (
                     <Panel title="مشاركة المحل" subtitle="ابعت المحل لجارك، واللينك يفتحه من جوه التطبيق" onClose={() => setPanel(null)}>
                         <div className="mw-share-card">
-                            <span className="mw-share-app"><Icon name="store" size={14} /><span>الموظفين</span></span>
+                            <span className="mw-share-app"><Icon name="store" size={14} /><span>منطقتي</span></span>
                             <b>{shop.name}</b>
                             <p>{shop.address}{shop.offer ? ` · ${shop.offer.title}` : ''}</p>
                             <span className="mw-share-link">{shareUrl.replace(/^https?:\/\//, '')}</span>

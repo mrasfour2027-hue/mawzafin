@@ -42,7 +42,7 @@ export function botAdLink(_kind: 'sell' | 'market', _id: string): string {
 /** صيغة الإعلان اللي بتوصل لصاحب التطبيق على تليجرام لما حد يدوس «تواصل معي». */
 export function adTelegramText(lines: { section: string; title: string; details?: string; price?: string; by?: string; when?: string; link?: string }): string {
     const rows = [
-        'أنا من تطبيق الموظفين',
+        'أنا من تطبيق منطقتي',
         `القسم: ${lines.section}`,
         `الإعلان: ${lines.title}`,
     ];
@@ -99,7 +99,7 @@ export const WHATSAPP_USERNAME = 'MrAhmed922';
 
 /**
  * لينك واتساب على يوزر صاحب التطبيق، وفيه رسالة جاهزة في الخانة:
- * تلات سطور بالحرف — «انا من ابلكيشن الموظفين» / «عايز استفسر عن العرض» / كود العرض.
+ * تلات سطور بالحرف — «انا من ابلكيشن منطقتي» / «عايز استفسر عن العرض» / كود العرض.
  * الكود بييجي من الكارت اللي اتفتح منه اللينك، مش ثابت.
  */
 /** صفحة التحويل اللي على نطاق تاني — الشِل القديم بيبعتها للمتصفح، والمتصفح بيكمّل لوحده. */
@@ -115,7 +115,7 @@ export function waOfferLink(code: string): string {
 
 /** نفس الرسالة الجاهزة، للاختبار ومن غير تحويل. */
 export function waOfferText(code: string): string {
-    return ['انا من ابلكيشن الموظفين', 'عايز استفسر عن العرض', `#${code}`].join('\n');
+    return ['انا من ابلكيشن منطقتي', 'عايز استفسر عن العرض', `#${code}`].join('\n');
 }
 
 /** رابط مجموعة واتساب: الكود اللي في آخر اللينك بيفتح الجروب جوه التطبيق نفسه. */
