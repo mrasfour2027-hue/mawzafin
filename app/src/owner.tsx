@@ -50,7 +50,12 @@ function OwnerSearch({ value, onChange, onApply, inputRef, placeholder, label }:
 }) {
     return (
         <form className="mw-search" role="search"
-            onSubmit={(event) => { event.preventDefault(); onApply(); }}>
+            onSubmit={(event) => { event.preventDefault(); onApply(); }}
+            onClick={(event) => {
+                // أي دوسة جوه الخانة (الحواف أو المسافة اللي حوالين الإنبوت) تفتح الكتابة على طول
+                if ((event.target as HTMLElement).closest('button')) return;
+                inputRef.current?.focus();
+            }}>
             <button type="submit" className="mw-search-go" aria-label={label}>
                 <Icon name="search" size={19} />
             </button>
