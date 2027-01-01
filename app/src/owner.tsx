@@ -38,6 +38,33 @@ function matchesSearch(haystack: string, query: string): boolean {
 
 /** مهلة قصيرة بين آخر حرف والفلترة عشان القايمة الكبيرة تفضل سريعة */
 const SEARCH_DEBOUNCE_MS = 220;
+/** أكتر من كده على الموبايل بيبطّأ الكتابة في خانة البحث (كل حرف بيعيد رسم القايمة) */
+const MAX_ROWS = 80;
+
+/**
+ * دوسة الإصبع في WebView أندرويد بتتحول سحب/سكرول في بعض الأحيان، فالـclick مبيطلعش خالص.
+ * بنسجّل مكان الإصبع أول ما ينزل، وبننفّذ الشغل على رفعه لو ماتحركش أكتر من ١٢px.
+ * والحرس الزمني بيمنع التنفيذ مرتين لو الـclick طلع كمان.
+ */
+function useFingerTap() {
+    const start = useRef<{ x: number; y: number } | null>(null);
+    const lastFire = useRef(0);
+    const down = (event: React.PointerEvent) => { start.current = { x: event.clientX, y: event.clientY }; };
+    const up = (event: React.PointerEvent, action: () => void) => {
+        const from = start.current;
+        start.current = null;
+        if (!from) return;
+        if (Math.abs(event.clientX - from.x) > 12 || Math.abs(event.clientY - from.y) > 12) return;
+        fire(action);
+    };
+    const fire = (action: () => void) => {
+        const now = Date.now();
+        if (now - lastFire.current < 600) return;
+        lastFire.current = now;
+        action();
+    };
+    return { down, up, fire };
+}
 
 /** خانة بحث موحّدة: بتفلتر لوحدها وإنت بتكتب، وفيها زر العدسة والـEnter بيطبّقوا فورًا */
 function OwnerSearch({ value, onChange, onApply, inputRef, placeholder, label }: {
@@ -106,6 +133,7 @@ export function OwnerPanel({ onClose, onPerson }: { onClose: () => void; onPerso
     const [inboxInput, setInboxInput] = useState('');
     const [inboxQuery, setInboxQuery] = useState('');
     const [sending, setSending] = useState('');
+    const tap = useFingerTap();
     const peopleBox = useRef<HTMLInputElement>(null);
     const inboxBox = useRef<HTMLInputElement>(null);
 
@@ -190,8 +218,12 @@ export function OwnerPanel({ onClose, onPerson }: { onClose: () => void; onPerso
     return (
         <Panel title="لوحة المالك" subtitle="المسجلين بالأرقام والرسايل اللي وصلتلك" onClose={onClose}>
             <div className="mw-chip-row">
-                <button type="button" className={tab === 'inbox' ? 'mw-chip is-active' : 'mw-chip'} onClick={() => setTab('inbox')}>الرسايل</button>
-                <button type="button" className={tab === 'people' ? 'mw-chip is-active' : 'mw-chip'} onClick={() => setTab('people')}>المسجلين</button>
+                <button type="button" className={tab === 'inbox' ? 'mw-chip is-active' : 'mw-chip'}
+                    onPointerDown={tap.down} onPointerUp={(event) => tap.up(event, () => setTab('inbox'))}
+                    onClick={() => tap.fire(() => setTab('inbox'))}>الرسايل</button>
+                <button type="button" className={tab === 'people' ? 'mw-chip is-active' : 'mw-chip'}
+                    onPointerDown={tap.down} onPointerUp={(event) => tap.up(event, () => setTab('people'))}
+                    onClick={() => tap.fire(() => setTab('people'))}>المسجلين</button>
             </div>
 
             {error ? <div className="mw-fail"><Icon name="warning" size={18} /><div><b>حصلت مشكلة</b><p>{error}</p></div></div> : null}
@@ -207,11 +239,16 @@ export function OwnerPanel({ onClose, onPerson }: { onClose: () => void; onPerso
                                 : <>إجمالي المسجلين: <b>{people.length}</b> · دوس على أي اسم تفتح صفحته ورقمه ورسايلك معاه</>}
                         </p>
                         {shown.length === 0 ? <p className="mw-note">مفيش حد بالاسم ده.</p> : null}
+                        {shown.length > MAX_ROWS ? (
+                            <p className="mw-note">بيظهر أول <b>{MAX_ROWS}</b> من <b>{shown.length}</b> · اكتب حرفين في البحث تشوف اللي عايزه</p>
+                        ) : null}
                         <ul className="mw-list">
-                            {shown.map((person) => (
+                            {shown.slice(0, MAX_ROWS).map((person) => (
                                 <li key={person.id || person.name} className="mw-owner-person">
                                     <button type="button" className="mw-owner-person-btn"
-                                        onClick={() => { if (person.id) onPerson(person.id); }}>
+                                        onPointerDown={tap.down}
+                                        onPointerUp={(event) => tap.up(event, () => { if (person.id) onPerson(person.id); })}
+                                        onClick={() => tap.fire(() => { if (person.id) onPerson(person.id); })}>
                                         <span className="mw-owner-person-text">
                                             <b>{person.name}</b>
                                             <em>{whenLabel(person.created_at)}</em>

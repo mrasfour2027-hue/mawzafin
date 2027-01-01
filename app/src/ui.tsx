@@ -45,9 +45,11 @@ export function Panel({ title, subtitle, onClose, children }: { title: string; s
         const close = () => closeRef.current();
         registerPanel(close);
         // اللوحة بتتفتح تحت زرارها في الصفحة: نطلّعها في الشاشة عشان ما تبانش ميتة على الموبايل
+        // 'nearest' مش 'start': لو اللوحة ظاهرة خلاص مفيش قفزة صفحة، والقفزة دي كانت
+        // بتلغى الدوسة على الموبايل (الصفحة بتتحرك بين ما الإصبع ينزل ويرفع).
         const jump = window.setTimeout(() => {
             const node = sectionRef.current;
-            if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'start' });
+            if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'nearest' });
         }, 80);
         return () => { window.clearTimeout(jump); unregisterPanel(close); };
     }, []);
