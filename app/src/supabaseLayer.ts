@@ -1229,6 +1229,32 @@ export async function fetchMyRegistrations(): Promise<RegRow[] | null> {
     }
 }
 
+/** صاحب الإعلان في «السمسار» بيعدّل إعلانه هو. السيرفر بيرفض أي صف مش بتاعه. */
+export async function editMyRegistrationAd(id: string, name: string, phone: string, data: Record<string, string>, available: boolean): Promise<boolean> {
+    try {
+        const response = await req('rpc/reg_edit_ad', {
+            method: 'POST',
+            body: JSON.stringify({ p_token: deviceToken(), p_id: id, p_name: name, p_phone: phone, p_data: data, p_available: available }),
+        });
+        return response.ok;
+    } catch {
+        return false;
+    }
+}
+
+/** يشيل إعلان «السمسار» بتاعه هو بس. */
+export async function removeMyRegistrationAd(id: string): Promise<boolean> {
+    try {
+        const response = await req('rpc/reg_remove_ad', {
+            method: 'POST',
+            body: JSON.stringify({ p_token: deviceToken(), p_id: id }),
+        });
+        return response.ok;
+    } catch {
+        return false;
+    }
+}
+
 /** تعديل الاسم والرقم في تسجيل الشخص نفسه. السيرفر بيرفض أي صف مش بتاعه. */
 export async function updateMyRegistration(id: string, name: string, phone: string): Promise<boolean> {
     try {

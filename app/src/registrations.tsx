@@ -9,6 +9,7 @@ import { useOnce } from './once';
 import {
     fetchDriverInbox, fetchMyRegistrations, fetchPublicRows, fetchRegistrations, markDriverInboxSeen,
     sendRegistrationAsk, setDriverAvailable, submitRegistration, updateMyRegistration,
+    editMyRegistrationAd, removeMyRegistrationAd,
     fetchRegChat, sendRegChat, fetchRegChatBadge, fetchOwnerRegChats, fetchOwnerRegThread, sendOwnerRegChat,
     fetchAskThread, sendAskMessage, fetchAskUnseen, fetchMyAsks, deleteRegMessage, logContactTap,
     fetchDmThread, sendDmMessage, fetchOwnerThread, deleteOwnerMessage, type OwnerChatMsg,
@@ -549,9 +550,111 @@ export function TeacherRegisterScreen({ ctx }: { ctx: Ctx }) {
 
 const PROPERTY = ['شقة', 'محل', 'أرض', 'مكتب'];
 
+/** تعديل إعلان السمسار: نفس خانات النشر، متعبّية من الإعلان، واللي بيحفظ هو صاحبه بس. */
+function BrokerEditPanel({ ctx, row, onClose, onSaved }: { ctx: Ctx; row: RegRow; onClose: () => void; onSaved: () => void }) {
+    const buy = row.kind === 'buy';
+    const [name, setName] = useState(row.name || '');
+    const [phone, setPhone] = useState(row.phone || '');
+    const [kind, setKind] = useState(String(row.data.kind ?? 'شقة'));
+    const [space, setSpace] = useState(String(row.data.space ?? ''));
+    const [rooms, setRooms] = useState(String(row.data.rooms ?? ''));
+    const [floor, setFloor] = useState(String(row.data.floor ?? ''));
+    const [finish, setFinish] = useState(String(row.data.finish ?? ''));
+    const [zone, setZone] = useState(String(row.data.zone ?? ''));
+    const [price, setPrice] = useState(String(row.data.price ?? ''));
+    const [note, setNote] = useState(String(row.data.note ?? ''));
+    const [spaceFrom, setSpaceFrom] = useState(String(row.data.spaceFrom ?? ''));
+    const [spaceTo, setSpaceTo] = useState(String(row.data.spaceTo ?? ''));
+    const [roomsWanted, setRoomsWanted] = useState(String(row.data.rooms ?? '٣'));
+    const [areas, setAreas] = useState(String(row.data.areas ?? ''));
+    const [budgetFrom, setBudgetFrom] = useState(String(row.data.budgetFrom ?? ''));
+    const [budgetTo, setBudgetTo] = useState(String(row.data.budgetTo ?? ''));
+    const [payment, setPayment] = useState(String(row.data.payment ?? 'كاش'));
+    const [stillOn, setStillOn] = useState(row.available !== false);
+    const [busy, setBusy] = useState(false);
+
+    const save = async () => {
+        if (!phoneOk(phone)) { ctx.toast(PHONE_MISSING); return; }
+        const data: Record<string, string> = buy
+            ? { kind, spaceFrom: spaceFrom.trim(), spaceTo: spaceTo.trim(), rooms: roomsWanted, areas: areas.trim(), budgetFrom: budgetFrom.trim(), budgetTo: budgetTo.trim(), payment }
+            : { kind, space: space.trim(), rooms: rooms.trim(), floor: floor.trim(), finish: finish.trim(), zone: zone.trim(), price: price.trim(), note: note.trim() };
+        setBusy(true);
+        const ok = await editMyRegistrationAd(row.id, name, phone, data, stillOn);
+        setBusy(false);
+        if (!ok) { ctx.toast('التعديل مااتحفظش، جرّب تاني'); return; }
+        ctx.toast('التعديل اتحفظ');
+        onSaved();
+    };
+
+    return (
+        <div className="mw-panel mw-reg-form is-violet">
+            <div className="mw-panel-head">
+                <div>
+                    <h3>تعديل إعلاني</h3>
+                    <p>{buy ? 'اللي بتدوّر عليه' : 'اللي بتبيعه'} · التعديل ليك إنت بس</p>
+                </div>
+                <button type="button" className="mw-icon-btn" onClick={onClose} aria-label="إغلاق"><Icon name="close" size={18} /></button>
+            </div>
+            <Field label={buy ? 'بتدوّر على إيه' : 'بتبيع إيه'}><Chips options={PROPERTY} value={kind} onChange={setKind} /></Field>
+            {buy ? (
+                <>
+                    <div className="mw-field-pair">
+                        <Field label="المساحة من (متر)"><TextInput value={spaceFrom} onChange={setSpaceFrom} placeholder="100" /></Field>
+                        <Field label="لحد (متر)"><TextInput value={spaceTo} onChange={setSpaceTo} placeholder="150" /></Field>
+                    </div>
+                    <Field label="الأوض المطلوبة"><Chips options={['٢', '٣', '٤ أو أكتر']} value={roomsWanted} onChange={setRoomsWanted} /></Field>
+                    <Field label="مناطق تفضّلها" hint="اختياري"><TextInput value={areas} onChange={setAreas} placeholder="الناصرية، أو المدينة المنورة" /></Field>
+                    <div className="mw-field-pair">
+                        <Field label="الميزانية من"><TextInput value={budgetFrom} onChange={setBudgetFrom} placeholder="900 ألف" /></Field>
+                        <Field label="لحد"><TextInput value={budgetTo} onChange={setBudgetTo} placeholder="1.3 مليون" /></Field>
+                    </div>
+                    <Field label="الدفع"><Chips options={['كاش', 'تقسيط', 'مش مهم']} value={payment} onChange={setPayment} /></Field>
+                </>
+            ) : (
+                <>
+                    <div className="mw-field-pair">
+                        <Field label="المساحة (متر)"><TextInput value={space} onChange={setSpace} placeholder="120" /></Field>
+                        <Field label="الأوض / الغرف"><TextInput value={rooms} onChange={setRooms} placeholder="3" /></Field>
+                    </div>
+                    <div className="mw-field-pair">
+                        <Field label="الدور"><TextInput value={floor} onChange={setFloor} placeholder="التالت" /></Field>
+                        <Field label="التشطيب"><TextInput value={finish} onChange={setFinish} placeholder="سوبر لوكس" /></Field>
+                    </div>
+                    <Field label="المنطقة والشارع"><TextInput value={zone} onChange={setZone} placeholder="الرابعة الناصرية، شارع ٦" /></Field>
+                    <Field label="السعر المطلوب"><TextInput value={price} onChange={setPrice} placeholder="1.2 مليون جنيه" /></Field>
+                    <Field label="تفاصيل زيادة" hint="اختياري"><TextInput value={note} onChange={setNote} placeholder="مثال: فيها جراج" multiline /></Field>
+                </>
+            )}
+            <Field label="اسمك"><TextInput value={name} onChange={setName} placeholder="اسمك" /></Field>
+            <Field label="رقم الموبايل" hint={PHONE_HINT}><TextInput value={phone} onChange={setPhone} placeholder="01xxxxxxxxx" /></Field>
+            <label className="mw-consent">
+                <input type="checkbox" checked={stillOn} onChange={(e) => setStillOn(e.target.checked)} />
+                <span>الإعلان لسه معروض (شيل العلامة لو اتباع أو خلص)</span>
+            </label>
+            <Btn full icon="check" disabled={busy} onClick={() => { void save(); }}>{busy ? 'بنحفظ…' : 'احفظ التعديل'}</Btn>
+        </div>
+    );
+}
+
 /** السمسار: ببيع أو بشتري، وكل واحد فورم مختلف */
 export function BrokerRegisterScreen({ ctx }: { ctx: Ctx }) {
     const [tab, setTab] = useState<'list' | 'form'>('list');
+    // إعلاناتي: عشان كل واحد يشوف «إعلاني» على صفّه هو بس ويقدر يعدّله
+    const [mine, setMine] = useState<RegRow[]>([]);
+    const [editing, setEditing] = useState<RegRow | null>(null);
+    const loadMine = async () => {
+        const rows = await fetchMyRegistrations();
+        setMine((rows ?? []).filter((row) => row.kind === 'sell' || row.kind === 'buy'));
+    };
+    useEffect(() => { void loadMine(); }, []);
+    const mineIds = new Set(mine.map((row) => row.id));
+    // بعد أي تعديل أو حذف بنعيد تحميل القايمة، عشان الصف ما يفضلش شايل بيانات قديمة
+    const [refresh, setRefresh] = useState(0);
+    const removeMine = async (row: PublicRow) => {
+        const ok = await removeMyRegistrationAd(row.id);
+        ctx.toast(ok ? 'الإعلان اتشال' : 'مش قادرين نشيله، جرّب تاني');
+        if (ok) { void loadMine(); setRefresh((n) => n + 1); }
+    };
     const [side, setSide] = useState<'sell' | 'buy'>('sell');
     const [done, setDone] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -594,7 +697,17 @@ export function BrokerRegisterScreen({ ctx }: { ctx: Ctx }) {
         <div className="mw-screen">
             <RegHead ctx={ctx} title="السمسار" sub="المعروض في منطقتنا، أو اعرض/اطلب إنت" />
             <SectionTabs tab={tab} onChange={setTab} tone="purple" />
-            {tab === 'list' ? <PublicList ctx={ctx} kinds={['sell', 'buy']} tone="purple" cta="تواصل" /> : done ? <RegDone ctx={ctx} onAgain={() => { setDone(false); setZone(''); setPrice(''); setAreas(''); setBudgetFrom(''); setBudgetTo(''); setPhone(''); }} /> : (
+            {tab === 'list' && editing ? (
+                <BrokerEditPanel ctx={ctx} row={editing}
+                    onClose={() => setEditing(null)}
+                    onSaved={() => { setEditing(null); void loadMine(); setRefresh((n) => n + 1); }} />
+            ) : tab === 'list' ? (
+                <PublicList ctx={ctx} kinds={['sell', 'buy']} tone="purple" cta="تواصل"
+                    mineIds={mineIds}
+                    onEdit={(row) => { const full = mine.find((item) => item.id === row.id); if (full) setEditing(full); }}
+                    onRemove={(row) => { void removeMine(row); }}
+                    refreshKey={refresh} />
+            ) : done ? <RegDone ctx={ctx} onAgain={() => { setDone(false); setZone(''); setPrice(''); setAreas(''); setBudgetFrom(''); setBudgetTo(''); setPhone(''); }} /> : (
                 <>
                     <div className="mw-reg-side">
                         <button type="button" className={side === 'sell' ? 'mw-reg-side-btn is-on' : 'mw-reg-side-btn'} onClick={() => setSide('sell')}>
@@ -1134,13 +1247,23 @@ export function SectionTabs({ tab, onChange, tone }: { tab: 'list' | 'form'; onC
     );
 }
 
-export function PublicList({ ctx, kinds, tone, cta }: { ctx: Ctx; kinds: RegKind[]; tone: Tone; cta: string }) {
+export function PublicList({ ctx, kinds, tone, cta, mineIds, onEdit, onRemove, refreshKey }: {
+    ctx: Ctx; kinds: RegKind[]; tone: Tone; cta: string;
+    /** بيتغيّر بعد أي تعديل أو حذف، عشان القايمة تجيب البيانات الجديدة بدل ما تفضل قديمة */
+    refreshKey?: number;
+    /** إعلانات الشخص ده نفسه — بيتعرف عليها من reg_mine، والسيرفر بيرفض أي تعديل على غيرها */
+    mineIds?: Set<string>;
+    onEdit?: (row: PublicRow) => void;
+    onRemove?: (row: PublicRow) => void;
+}) {
     const [rows, setRows] = useState<PublicRow[] | null>(null);
     const [asking, setAsking] = useState<string | null>(null);
     const [text, setText] = useState('');
     const [busy, setBusy] = useState(false);
     const [sentTo, setSentTo] = useState<string | null>(null);
     const [support, setSupport] = useState(false);
+    // «شيله» بيسأل مرة قبل الحذف — مفيش رجوع بعدها
+    const [removing, setRemoving] = useState<string | null>(null);
     const once = useOnce();
 
     useEffect(() => {
@@ -1151,7 +1274,7 @@ export function PublicList({ ctx, kinds, tone, cta }: { ctx: Ctx; kinds: RegKind
             setRows(list === null ? null : list.filter((row) => kinds.includes(row.kind)));
         })();
         return () => { alive = false; };
-    }, []);
+    }, [refreshKey]);
 
     const ask = async (row: PublicRow) => {
         setBusy(true);
@@ -1185,11 +1308,26 @@ export function PublicList({ ctx, kinds, tone, cta }: { ctx: Ctx; kinds: RegKind
                         {row.kind === 'driver' && row.phone ? <span className="mw-reg-phone">{row.phone}</span> : null}
                     </span>
                     <span className="mw-reg-row-btns">
+                        {mineIds?.has(row.id) ? (
+                            <>
+                                <span className="mw-reg-mine">إعلاني</span>
+                                {onEdit ? (
+                                    <button type="button" className="mw-reg-call is-edit" onClick={() => onEdit(row)}>تعديل</button>
+                                ) : null}
+                                {onRemove ? (
+                                    removing === row.id ? (
+                                        <button type="button" className="mw-reg-call is-remove" onClick={() => { setRemoving(null); onRemove(row); }}>أيوة شيله</button>
+                                    ) : (
+                                        <button type="button" className="mw-reg-call is-remove-soft" onClick={() => setRemoving(row.id)}>شيله</button>
+                                    )
+                                ) : null}
+                            </>
+                        ) : null}
                         {row.kind === 'driver' && row.phone ? (
                             <a className="mw-reg-call is-call" href={`tel:${row.phone.replace(/[^0-9+]/g, '')}`}
                                 onClick={() => { tap('driver', 'reg', row.id, 'call', row.name); }}>اتصل</a>
                         ) : null}
-                        {cta === 'تواصل' ? (
+                        {mineIds?.has(row.id) ? null : cta === 'تواصل' ? (
                             <button type="button" className={`mw-reg-call is-${tone === 'purple' ? 'contact' : 'contact-blue'}`}
                                 onClick={() => { tap('broker', 'reg', row.id, 'contact', row.name); if (row.kind === 'sell' || row.kind === 'buy') logContactTap(row.kind, 'سمسار', { title: row.name, details: [SUMMARY[row.kind](row as unknown as RegRow), SECOND[row.kind](row as unknown as RegRow)].filter(Boolean).join(' — '), price: String(row.data.price ?? ''), poster: row.name }); setSupport(true); }}>تواصل معي</button>
                         ) : row.kind === 'driver' && !row.available ? null : (

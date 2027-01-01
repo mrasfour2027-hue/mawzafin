@@ -900,6 +900,10 @@ html[data-theme='dark'] .mw-msg-unsent { background: #3a201a; border-color: #6b3
 .mw-reg-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .mw-reg-row.is-mine { align-items: flex-start; }
 .mw-reg-call.is-edit { color: #6a44c8; background: #f4effe; border-color: #e2d7fb; }
+/* إعلان الشخص نفسه في السمسار: بيقدر يعدّله أو يشيله، ومحدش بيلمس إعلان حد */
+.mw-reg-mine { font-size: 10px; font-weight: 800; color: #6a44c8; background: #f4effe; border: 1px solid #e2d7fb; border-radius: 999px; padding: 2px 8px; }
+.mw-reg-call.is-remove { color: #b42318; background: #fdecea; border-color: #f7c9c2; }
+.mw-reg-call.is-remove-soft { color: #b42318; background: #fff; border-color: #f0d7d2; }
 
 /* سواقين الدليفري: كارت أخضر + صفوف + «اطلبني» */
 .mw-fold.is-green { background: linear-gradient(135deg, #0f7d61, #2fb98b 72%); box-shadow: 0 10px 22px rgba(15, 125, 97, 0.24); }
