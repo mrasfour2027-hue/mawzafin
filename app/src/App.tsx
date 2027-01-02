@@ -661,6 +661,14 @@ export function App() {
                             onClick={() => go('ideas')}>
                             <Icon name="bulb" size={19} />
                         </button>
+                        <button type="button" className="mw-icon-btn mw-theme-icon" aria-label={theme === 'dark' ? 'المود الفاتح' : 'المود الداكن'}
+                            onClick={() => {
+                                const next = theme === 'dark' ? 'light' : 'dark';
+                                setTheme(next);
+                                saveTheme(next);
+                            }}>
+                            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />
+                        </button>
                         <button type="button" className="mw-icon-btn mw-inbox-btn" aria-label={`رسايلي${inboxUnread ? `، ${inboxUnread} رسالة جديدة` : ''}`}
                             onClick={() => go('inbox')}>
                             <Icon name="mail" size={20} />
@@ -697,19 +705,9 @@ export function App() {
                     </div>
                 ) : null}
 
-                {mainTab ? (
-                    <div className={runtime.isOwner ? 'mw-strip' : 'mw-strip is-solo'}>
-                        {runtime.isOwner ? <OwnerStrip count={runtime.registered} onOpen={() => setOwnerOpen(true)} /> : null}
-                        <button type="button" className="mw-theme-btn"
-                            aria-label={theme === 'dark' ? 'المود الفاتح' : 'المود الداكن'}
-                            onClick={() => {
-                                const next = theme === 'dark' ? 'light' : 'dark';
-                                setTheme(next);
-                                saveTheme(next);
-                            }}>
-                            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={14} />
-                            <span>{theme === 'dark' ? 'فاتح' : 'داكن'}</span>
-                        </button>
+                {mainTab && runtime.isOwner ? (
+                    <div className="mw-strip">
+                        <OwnerStrip count={runtime.registered} onOpen={() => setOwnerOpen(true)} />
                     </div>
                 ) : null}
 
