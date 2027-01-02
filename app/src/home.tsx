@@ -22,11 +22,11 @@ import { shopsCount, searchCount, membersCount, normalizeArabic, arabicNumber } 
 import { ridePlaceIssue, ridePlaceMessage, ridePlaceLooksLikeName, RIDE_NAME_WARNING } from './ridePlace';
 
 export function HomeScreen({ ctx }: { ctx: Ctx }) {
-    // شكل خانة الصلاة: «inline» جوه شريط خدمات الجيران (الافتراضي)، أو «card» كارت جنبه، أو «none» من غيرها.
-    // بيتحدد من اللينك (?prayer=card / ?prayer=none) عشان نقدر نجرب الشكلين ونقيس الارتفاع الأصلي.
+    // شكل خانة الصلاة: «card» كارت جنب شريط خدمات الجيران (الافتراضي اللي أحمد اختاره)،
+    // أو «inline» جوه الشريط، أو «none» من غيرها — بيتحدد من اللينك (?prayer=inline / ?prayer=none).
     const [prayerMode] = useState<'inline' | 'card' | 'none'>(() => {
         const mode = new URLSearchParams(window.location.search).get('prayer');
-        return mode === 'card' ? 'card' : mode === 'none' ? 'none' : 'inline';
+        return mode === 'inline' ? 'inline' : mode === 'none' ? 'none' : 'card';
     });
     // «الكارت ظهر»: سطر واحد لما كارت «عندك رسالة من عميل» يبان فعلاً لصاحب محل عنده رسالة مش مقروءة
     const cardLine = useRef(0);
