@@ -1016,8 +1016,10 @@ async function loadAll(profileName: string): Promise<AppState> {
         // رد المساعد الآلي: بيتعرف من سطر «(رد آلي)» اللي بيتكتب مع الرد نفسه
         const raw = String(row.body ?? '');
         const isBot = /\(\s*رد آلي\s*\)\s*$/.test(raw);
+        // رسالة موعد الصلاة: بتتكتب من السيرفر من غير شخص، وبتتعرف من أول السطر
+        const isPrayer = raw.startsWith('🕌');
         return {
-        id: row.id, author: isBot ? 'مساعد الموظفين' : (row.support ? 'الدعم' : (row.mine ? 'أنت' : 'مجهول الهوية')),
+        id: row.id, author: isBot ? 'مساعد الموظفين' : isPrayer ? 'منطقتي' : (row.support ? 'الدعم' : (row.mine ? 'أنت' : 'مجهول الهوية')),
         mine: Boolean(row.mine), support: Boolean(row.support), bot: isBot,
         text: isBot ? raw.replace(/\s*\(\s*رد آلي\s*\)\s*$/, '') : row.body, when: timeAgo(row.created_at), at: row.created_at, deleted: Boolean((row as { deleted?: boolean }).deleted),
         photo: row.photo_key ? (row.photo_key.includes('/') ? STORAGE_PUBLIC + row.photo_key : photoByKey[row.photo_key]) : undefined,

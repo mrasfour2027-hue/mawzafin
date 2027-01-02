@@ -441,18 +441,19 @@ export function ChatScreen({ ctx }: { ctx: Ctx }) {
                     <p className="mw-chat-pin">اسأل جيرانك واعرف اللي حاصل في الحي · متكتبش أرقام ولا عناوين بيوت هنا</p>
                 )}
                 {visible.map((message) => (
-                    <div key={message.id} className={message.bot ? 'mw-msg is-bot' : message.support ? 'mw-msg is-support' : (message.mine ? 'mw-msg is-mine' : 'mw-msg')}>
+                    <div key={message.id} className={message.bot || message.author === 'منطقتي' ? 'mw-msg is-bot' : message.support ? 'mw-msg is-support' : (message.mine ? 'mw-msg is-mine' : 'mw-msg')}>
                         <Avatar name={message.support ? 'الدعم' : (message.mine ? 'أنت' : (runtime.isOwner && message.sender ? message.sender.name : message.author))} size={30} muted={!message.mine} />
                         <div className="mw-msg-body">
                             <span className="mw-msg-name">
                                 {message.bot ? <span className="mw-bot-tag"><Icon name="bulb" size={12} />مساعد الموظفين · رد آلي</span>
+                                    : message.author === 'منطقتي' ? <span className="mw-bot-tag"><Icon name="moon" size={12} />منطقتي · موعد الصلاة</span>
                                     : message.support ? <span className="mw-support-tag"><Icon name="shield" size={12} />الدعم</span>
                                     : message.mine ? 'أنت'
                                         : runtime.isOwner && message.sender
                                             ? <button type="button" className="mw-msg-who mw-msg-who-btn" onClick={() => { if (message.sender?.id && runtime.isOwner) { ctx.openPerson(message.sender.id); return; } void openDm(message.id); }}>{message.sender.name}{joinedLabel(message.sender.joined) ? <em>{joinedLabel(message.sender.joined)}</em> : null}</button>
                                             : <button type="button" className="mw-msg-who mw-msg-who-btn" onClick={() => { void openDm(message.id); }}>مجهول الهوية<em>خاص</em></button>}
                             </span>
-                            <div className={message.bot ? 'mw-bubble is-bot' : message.support ? 'mw-bubble is-support' : 'mw-bubble'}>
+                            <div className={message.bot || message.author === 'منطقتي' ? 'mw-bubble is-bot' : message.support ? 'mw-bubble is-support' : 'mw-bubble'}>
                                 {message.text ? <MessageText text={message.text} /> : null}
                                 {message.photo ? (message.photo.endsWith('.mp4')
                                     ? <video src={message.photo} controls playsInline preload="metadata" />
