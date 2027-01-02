@@ -110,11 +110,11 @@ const alertKindLabel = (kind: string) => ALERT_KINDS.find((item) => item.id === 
 
 /* ───────────── قسم «خدمات الجيران» في الرئيسية ───────────── */
 
-export function NeighborsSection({ ctx }: { ctx: Ctx }) {
+export function NeighborsSection({ ctx, prayer, compact }: { ctx: Ctx; prayer?: React.ReactNode; compact?: boolean }) {
     const [open, setOpen] = useState(false);
     const toggle = () => setOpen((value) => !value);
     return (
-        <section className={open ? 'nb-home is-open' : 'nb-home'} aria-label="خدمات الجيران">
+        <section className={[open ? 'nb-home is-open' : 'nb-home', prayer ? 'has-prayer' : '', compact ? 'is-compact' : ''].filter(Boolean).join(' ')} aria-label="خدمات الجيران">
             <header className="nb-home-head">
                 <button type="button" className="nb-home-toggle" aria-expanded={open} aria-controls="nb-home-body" onClick={toggle}>
                     <span className="nb-home-ic"><Icon name="heart" size={17} /></span>
@@ -124,8 +124,16 @@ export function NeighborsSection({ ctx }: { ctx: Ctx }) {
                     </span>
                     <span className="nb-home-chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
                 </button>
-                <button type="button" className="nb-home-more" aria-expanded={open} aria-controls="nb-home-body" onClick={toggle}>كل الخدمات</button>
+                {prayer ? null : (
+                    <button type="button" className="nb-home-more" aria-expanded={open} aria-controls="nb-home-body" onClick={toggle}>كل الخدمات</button>
+                )}
             </header>
+            {prayer ? (
+                <div className="nb-home-prayer-row">
+                    {prayer}
+                    <button type="button" className="nb-home-more" aria-expanded={open} aria-controls="nb-home-body" onClick={toggle}>كل الخدمات</button>
+                </div>
+            ) : null}
             <div id="nb-home-body" className="nb-home-body" aria-hidden={!open}>
                 <div className="nb-home-inner">
                     <div className="nb-home-groups">

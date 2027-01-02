@@ -14,6 +14,7 @@ import { PREVIEW_AD, PreviewAdBanner } from './previewAd';
 import { fetchDailyPrices, type PriceRow } from './supabaseLayer';
 import { RegisterStrip } from './registrations';
 import { NeighborsSection } from './cases';
+import { NextPrayerCard, NextPrayerChip } from './prayerUI';
 import { InstallPrompt } from './install';
 import { markSeen, newestAt } from './unread';
 import { MessageText } from './linkify';
@@ -21,6 +22,12 @@ import { shopsCount, searchCount, membersCount, normalizeArabic, arabicNumber } 
 import { ridePlaceIssue, ridePlaceMessage, ridePlaceLooksLikeName, RIDE_NAME_WARNING } from './ridePlace';
 
 export function HomeScreen({ ctx }: { ctx: Ctx }) {
+    // شكل خانة الصلاة: «inline» جوه شريط خدمات الجيران (الافتراضي)، أو «card» كارت جنبه، أو «none» من غيرها.
+    // بيتحدد من اللينك (?prayer=card / ?prayer=none) عشان نقدر نجرب الشكلين ونقيس الارتفاع الأصلي.
+    const [prayerMode] = useState<'inline' | 'card' | 'none'>(() => {
+        const mode = new URLSearchParams(window.location.search).get('prayer');
+        return mode === 'card' ? 'card' : mode === 'none' ? 'none' : 'inline';
+    });
     // «الكارت ظهر»: سطر واحد لما كارت «عندك رسالة من عميل» يبان فعلاً لصاحب محل عنده رسالة مش مقروءة
     const cardLine = useRef(0);
     useEffect(() => {
@@ -379,7 +386,16 @@ export function HomeScreen({ ctx }: { ctx: Ctx }) {
             </button>
 
             <RegisterStrip ctx={ctx} />
-            <NeighborsSection ctx={ctx} />
+            {prayerMode === 'card' ? (
+                <div className="mw-prayer-row">
+                    <NeighborsSection ctx={ctx} compact />
+                    <NextPrayerCard />
+                </div>
+            ) : prayerMode === 'none' ? (
+                <NeighborsSection ctx={ctx} />
+            ) : (
+                <NeighborsSection ctx={ctx} prayer={<NextPrayerChip />} />
+            )}
 
             {panel === 'filters' ? (
                 <Panel title="منطقتنا والفلاتر" subtitle={`${area.name}، ${area.city}`} onClose={() => setPanel(null)}>
